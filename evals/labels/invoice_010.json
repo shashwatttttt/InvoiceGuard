@@ -1,0 +1,58 @@
+{
+  "invoice_number": "INV-010",
+  "invoice_date": "2026-06-11",
+  "supplier": {
+    "name": "Hegde, Patla and Sankar",
+    "address": "51/48, Rege Road, Sambhal 823662",
+    "state": "Delhi",
+    "gstin": "07CYRDA3540L1ZW"
+  },
+  "buyer": {
+    "name": "Mitra, Ravi and Acharya",
+    "address": "699, Shroff Path, Mango 872148",
+    "state": "Gujarat",
+    "gstin": "24RRJOW9792F3ZJ"
+  },
+  "line_items": [
+    {
+      "description": "Switchable scalable process improvement",
+      "quantity": 1,
+      "rate": 978.87,
+      "tax_rate": 18,
+      "amount": 978.87
+    },
+    {
+      "description": "Managed background system engine",
+      "quantity": 14,
+      "rate": 4030.95,
+      "tax_rate": 12,
+      "amount": 56433.3
+    },
+    {
+      "description": "Front-line systematic function",
+      "quantity": 9,
+      "rate": 880.07,
+      "tax_rate": 5,
+      "amount": 7920.63
+    },
+    {
+      "description": "Face-to-face dedicated circuit",
+      "quantity": 13,
+      "rate": 4373.62,
+      "tax_rate": 28,
+      "amount": 56857.06
+    },
+    {
+      "description": "Assimilated 6thgeneration encryption",
+      "quantity": 8,
+      "rate": 1077.91,
+      "tax_rate": 28,
+      "amount": 8623.28
+    }
+  ],
+  "taxable_value": 130813.14,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 25678.72,
+  "total": 156491.86
+}

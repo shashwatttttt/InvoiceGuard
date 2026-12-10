@@ -1,0 +1,58 @@
+{
+  "invoice_number": "INV-005",
+  "invoice_date": "2026-01-14",
+  "supplier": {
+    "name": "Bhargava and Sons",
+    "address": "H.No. 18, Mallick Ganj, Kakinada 997376",
+    "state": "Haryana",
+    "gstin": "06YWVHB8904C9Z4"
+  },
+  "buyer": {
+    "name": "Chandra Inc",
+    "address": "67, Chaudhari Nagar, Sambhal-133387",
+    "state": "Uttar Pradesh",
+    "gstin": "09RYENP9976W5Z8"
+  },
+  "line_items": [
+    {
+      "description": "Devolved interactive contingency",
+      "quantity": 12,
+      "rate": 2246.69,
+      "tax_rate": 28,
+      "amount": 26960.28
+    },
+    {
+      "description": "Grass-roots maximized encryption",
+      "quantity": 4,
+      "rate": 1314.74,
+      "tax_rate": 5,
+      "amount": 5258.96
+    },
+    {
+      "description": "Compatible leadingedge workforce",
+      "quantity": 11,
+      "rate": 203.07,
+      "tax_rate": 12,
+      "amount": 2233.77
+    },
+    {
+      "description": "Reactive bandwidth-monitored application",
+      "quantity": 19,
+      "rate": 1179.07,
+      "tax_rate": 5,
+      "amount": 22402.33
+    },
+    {
+      "description": "Streamlined needs-based access",
+      "quantity": 2,
+      "rate": 1221.81,
+      "tax_rate": 5,
+      "amount": 2443.62
+    }
+  ],
+  "taxable_value": 59298.96,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 9322.18,
+  "total": 68621.14
+}

@@ -1,0 +1,58 @@
+{
+  "invoice_number": "INV-007",
+  "invoice_date": "2026-06-16",
+  "supplier": {
+    "name": "Virk, Mutti and Lal",
+    "address": "462, Shankar Road, Srinagar-799118",
+    "state": "Telangana",
+    "gstin": "36VWCQO0072N8ZI"
+  },
+  "buyer": {
+    "name": "Toor LLC",
+    "address": "H.No. 354, Sarma Street, Pudukkottai-841241",
+    "state": "Telangana",
+    "gstin": "36WXEAK9726X9ZA"
+  },
+  "line_items": [
+    {
+      "description": "Customer-focused value-added neural-net",
+      "quantity": 5,
+      "rate": 1030.5,
+      "tax_rate": 12,
+      "amount": 5152.5
+    },
+    {
+      "description": "Distributed encompassing forecast",
+      "quantity": 2,
+      "rate": 2937.98,
+      "tax_rate": 5,
+      "amount": 5875.96
+    },
+    {
+      "description": "Robust demand-driven structure",
+      "quantity": 11,
+      "rate": 380.11,
+      "tax_rate": 28,
+      "amount": 4181.21
+    },
+    {
+      "description": "Mandatory demand-driven software",
+      "quantity": 17,
+      "rate": 4605.0,
+      "tax_rate": 12,
+      "amount": 78285.0
+    },
+    {
+      "description": "Sharable empowering middleware",
+      "quantity": 2,
+      "rate": 4807.82,
+      "tax_rate": 5,
+      "amount": 9615.64
+    }
+  ],
+  "taxable_value": 103110.31,
+  "cgst": 5978.91,
+  "sgst": 5978.91,
+  "igst": 0.0,
+  "total": 115068.13
+}
