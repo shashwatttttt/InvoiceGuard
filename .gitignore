@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+
+# Rust
+target/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
