@@ -1,0 +1,58 @@
+{
+  "invoice_number": "INV-023",
+  "invoice_date": "2026-01-13",
+  "supplier": {
+    "name": "Parmer, Merchant and Merchant",
+    "address": "H.No. 09, Taneja Nagar, Berhampur 339421",
+    "state": "Karnataka",
+    "gstin": "29KICEK4647B8ZL"
+  },
+  "buyer": {
+    "name": "Baral, More and Sastry",
+    "address": "21/456, Iyer Street, Panvel 884247",
+    "state": "Karnataka",
+    "gstin": "29GDUWV0840Q6ZQ"
+  },
+  "line_items": [
+    {
+      "description": "Implemented value-added Graphical User Interface",
+      "quantity": 15,
+      "rate": 3823.95,
+      "tax_rate": 12,
+      "amount": 57359.25
+    },
+    {
+      "description": "Customizable maximized archive",
+      "quantity": 9,
+      "rate": 2791.18,
+      "tax_rate": 18,
+      "amount": 25120.62
+    },
+    {
+      "description": "Digitized web-enabled definition",
+      "quantity": 15,
+      "rate": 4416.15,
+      "tax_rate": 28,
+      "amount": 66242.25
+    },
+    {
+      "description": "Synergistic uniform service-desk",
+      "quantity": 4,
+      "rate": 241.46,
+      "tax_rate": 12,
+      "amount": 965.84
+    },
+    {
+      "description": "Object-based next generation hierarchy",
+      "quantity": 6,
+      "rate": 1622.68,
+      "tax_rate": 5,
+      "amount": 9736.08
+    }
+  ],
+  "taxable_value": 159424.04,
+  "cgst": 15277.68,
+  "sgst": 15277.68,
+  "igst": 0.0,
+  "total": 189979.4
+}

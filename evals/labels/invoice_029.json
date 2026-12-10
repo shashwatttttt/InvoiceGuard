@@ -1,0 +1,37 @@
+{
+  "invoice_number": "INV-029",
+  "invoice_date": "2026-03-13",
+  "supplier": {
+    "name": "Morar, Bath and Kannan",
+    "address": "H.No. 343, Kumer Street, Khammam-076226",
+    "state": "Maharashtra",
+    "gstin": "27NLRRP8912A9Z6"
+  },
+  "buyer": {
+    "name": "Karpe, Tella and Pandya",
+    "address": "06/071, Sanghvi Path, Erode 160529",
+    "state": "Maharashtra",
+    "gstin": "27PQQMS6100P2ZU"
+  },
+  "line_items": [
+    {
+      "description": "Persevering system-worthy hierarchy",
+      "quantity": 8,
+      "rate": 4447.57,
+      "tax_rate": 12,
+      "amount": 35580.56
+    },
+    {
+      "description": "Cross-group intermediate benchmark",
+      "quantity": 13,
+      "rate": 2322.85,
+      "tax_rate": 28,
+      "amount": 30197.05
+    }
+  ],
+  "taxable_value": 65777.61,
+  "cgst": 6362.42,
+  "sgst": 6362.42,
+  "igst": 0.0,
+  "total": 78502.45
+}

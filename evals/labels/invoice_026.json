@@ -1,0 +1,44 @@
+{
+  "invoice_number": "INV-026",
+  "invoice_date": "2026-05-18",
+  "supplier": {
+    "name": "Soni Group",
+    "address": "83, Bassi, Berhampore 076617",
+    "state": "Delhi",
+    "gstin": "07QGRHF0977D8Z5"
+  },
+  "buyer": {
+    "name": "Sawhney, Borah and Buch",
+    "address": "H.No. 249, Nair, Kavali 789611",
+    "state": "Delhi",
+    "gstin": "07HAIBJ4246F3ZE"
+  },
+  "line_items": [
+    {
+      "description": "Streamlined solution-oriented throughput",
+      "quantity": 3,
+      "rate": 3086.51,
+      "tax_rate": 28,
+      "amount": 9259.53
+    },
+    {
+      "description": "Reactive uniform data-warehouse",
+      "quantity": 20,
+      "rate": 3447.36,
+      "tax_rate": 28,
+      "amount": 68947.2
+    },
+    {
+      "description": "Optional local emulation",
+      "quantity": 19,
+      "rate": 801.28,
+      "tax_rate": 28,
+      "amount": 15224.32
+    }
+  ],
+  "taxable_value": 93431.05,
+  "cgst": 13080.35,
+  "sgst": 13080.35,
+  "igst": 0.0,
+  "total": 119591.75
+}

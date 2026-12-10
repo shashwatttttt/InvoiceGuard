@@ -1,0 +1,58 @@
+{
+  "invoice_number": "INV-025",
+  "invoice_date": "2026-09-24",
+  "supplier": {
+    "name": "Sawhney Group",
+    "address": "H.No. 585, Rao Nagar, Jhansi-713900",
+    "state": "Telangana",
+    "gstin": "36YWZGJ8434Z7ZH"
+  },
+  "buyer": {
+    "name": "Kohli-Dass",
+    "address": "39/33, Divan Path, Bally-284210",
+    "state": "Telangana",
+    "gstin": "36RVZMA5588O2Z4"
+  },
+  "line_items": [
+    {
+      "description": "De-engineered 24/7 help-desk",
+      "quantity": 1,
+      "rate": 3639.97,
+      "tax_rate": 28,
+      "amount": 3639.97
+    },
+    {
+      "description": "Front-line optimizing Graphic Interface",
+      "quantity": 5,
+      "rate": 466.66,
+      "tax_rate": 18,
+      "amount": 2333.3
+    },
+    {
+      "description": "Ameliorated context-sensitive firmware",
+      "quantity": 11,
+      "rate": 3153.97,
+      "tax_rate": 28,
+      "amount": 34693.67
+    },
+    {
+      "description": "Business-focused clear-thinking support",
+      "quantity": 3,
+      "rate": 4273.65,
+      "tax_rate": 28,
+      "amount": 12820.95
+    },
+    {
+      "description": "Operative multi-tasking budgetary management",
+      "quantity": 11,
+      "rate": 3171.32,
+      "tax_rate": 28,
+      "amount": 34884.52
+    }
+  ],
+  "taxable_value": 88372.41,
+  "cgst": 12255.47,
+  "sgst": 12255.47,
+  "igst": 0.0,
+  "total": 112883.35
+}

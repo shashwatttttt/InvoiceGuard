@@ -1,0 +1,58 @@
+{
+  "invoice_number": "INV-018",
+  "invoice_date": "2026-08-19",
+  "supplier": {
+    "name": "Setty, Bobal and Kaur",
+    "address": "18, Dixit Ganj, Ajmer 024994",
+    "state": "Telangana",
+    "gstin": "36SLTZH8544X5ZH"
+  },
+  "buyer": {
+    "name": "Dash-Sidhu",
+    "address": "H.No. 88, Sarma Chowk, Khora  659401",
+    "state": "Telangana",
+    "gstin": "36GYHLT5634K3ZU"
+  },
+  "line_items": [
+    {
+      "description": "Focused systematic orchestration",
+      "quantity": 7,
+      "rate": 1838.64,
+      "tax_rate": 18,
+      "amount": 12870.48
+    },
+    {
+      "description": "Reverse-engineered 3rdgeneration task-force",
+      "quantity": 11,
+      "rate": 1470.33,
+      "tax_rate": 18,
+      "amount": 16173.63
+    },
+    {
+      "description": "Synergistic encompassing orchestration",
+      "quantity": 18,
+      "rate": 149.74,
+      "tax_rate": 12,
+      "amount": 2695.32
+    },
+    {
+      "description": "Balanced well-modulated system engine",
+      "quantity": 3,
+      "rate": 1282.64,
+      "tax_rate": 28,
+      "amount": 3847.92
+    },
+    {
+      "description": "Enhanced methodical model",
+      "quantity": 16,
+      "rate": 2820.36,
+      "tax_rate": 12,
+      "amount": 45125.76
+    }
+  ],
+  "taxable_value": 80713.11,
+  "cgst": 6021.94,
+  "sgst": 6021.94,
+  "igst": 0.0,
+  "total": 92756.99
+}

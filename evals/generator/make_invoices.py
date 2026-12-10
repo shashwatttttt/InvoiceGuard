@@ -106,7 +106,7 @@ assert gstin_checksum("27AAPFU0939F1Z") == "V"
 labels_dir = Path("evals/labels")
 labels_dir.mkdir(parents=True, exist_ok=True)
 
-for n in range(1, 11):
+for n in range(1, 31):
     invoice = make_invoice(n)
     out_file = labels_dir / f"invoice_{n:03d}.json"
     out_file.write_text(json.dumps(invoice, indent=2), encoding="utf-8")

@@ -1,0 +1,37 @@
+{
+  "invoice_number": "INV-030",
+  "invoice_date": "2026-03-25",
+  "supplier": {
+    "name": "Rattan-Viswanathan",
+    "address": "H.No. 53, Ganguly Path, Sasaram 883552",
+    "state": "Uttar Pradesh",
+    "gstin": "09XRVQY2624H6Z7"
+  },
+  "buyer": {
+    "name": "Chauhan and Sons",
+    "address": "921, Tak Street, Phusro 995527",
+    "state": "Uttar Pradesh",
+    "gstin": "09ROZJK1184V4ZB"
+  },
+  "line_items": [
+    {
+      "description": "Cloned methodical intranet",
+      "quantity": 2,
+      "rate": 3955.29,
+      "tax_rate": 12,
+      "amount": 7910.58
+    },
+    {
+      "description": "Self-enabling exuding utilization",
+      "quantity": 5,
+      "rate": 3956.19,
+      "tax_rate": 12,
+      "amount": 19780.95
+    }
+  ],
+  "taxable_value": 27691.53,
+  "cgst": 1661.49,
+  "sgst": 1661.49,
+  "igst": 0.0,
+  "total": 31014.51
+}

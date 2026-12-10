@@ -1,0 +1,44 @@
+{
+  "invoice_number": "INV-019",
+  "invoice_date": "2025-12-20",
+  "supplier": {
+    "name": "Mall-Golla",
+    "address": "H.No. 756, Nagi Path, Nanded-674680",
+    "state": "Telangana",
+    "gstin": "36QMUCF6354Q6ZA"
+  },
+  "buyer": {
+    "name": "Chakrabarti-Murty",
+    "address": "H.No. 680, Shere Circle, Meerut 859770",
+    "state": "Telangana",
+    "gstin": "36TISHG1115Y3ZC"
+  },
+  "line_items": [
+    {
+      "description": "Expanded encompassing neural-net",
+      "quantity": 7,
+      "rate": 3719.16,
+      "tax_rate": 18,
+      "amount": 26034.12
+    },
+    {
+      "description": "De-engineered executive intranet",
+      "quantity": 19,
+      "rate": 4885.37,
+      "tax_rate": 18,
+      "amount": 92822.03
+    },
+    {
+      "description": "Total mobile capability",
+      "quantity": 4,
+      "rate": 4179.88,
+      "tax_rate": 18,
+      "amount": 16719.52
+    }
+  ],
+  "taxable_value": 135575.67,
+  "cgst": 12201.81,
+  "sgst": 12201.81,
+  "igst": 0.0,
+  "total": 159979.29
+}

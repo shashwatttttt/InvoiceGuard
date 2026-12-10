@@ -1,0 +1,37 @@
+{
+  "invoice_number": "INV-013",
+  "invoice_date": "2026-10-07",
+  "supplier": {
+    "name": "Sangha, Deshmukh and Shenoy",
+    "address": "H.No. 65, Sha Ganj, Naihati-464170",
+    "state": "Maharashtra",
+    "gstin": "27FFAGM8046G7ZN"
+  },
+  "buyer": {
+    "name": "Zacharia, Ben and Palla",
+    "address": "00/330, Dua, Cuttack-193745",
+    "state": "Maharashtra",
+    "gstin": "27GRATU1419Q8ZP"
+  },
+  "line_items": [
+    {
+      "description": "Down-sized real-time portal",
+      "quantity": 18,
+      "rate": 1321.07,
+      "tax_rate": 5,
+      "amount": 23779.26
+    },
+    {
+      "description": "User-friendly transitional budgetary management",
+      "quantity": 15,
+      "rate": 753.36,
+      "tax_rate": 28,
+      "amount": 11300.4
+    }
+  ],
+  "taxable_value": 35079.66,
+  "cgst": 2176.54,
+  "sgst": 2176.54,
+  "igst": 0.0,
+  "total": 39432.74
+}

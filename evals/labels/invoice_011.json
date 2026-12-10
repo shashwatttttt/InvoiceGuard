@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-011",
+  "invoice_date": "2026-02-05",
+  "supplier": {
+    "name": "Bora, Shah and Sachdeva",
+    "address": "63, Ahluwalia Street, Khandwa-287083",
+    "state": "Karnataka",
+    "gstin": "29HUFAF3892U9Z1"
+  },
+  "buyer": {
+    "name": "Shan and Sons",
+    "address": "98, Sehgal Marg, Fatehpur-434873",
+    "state": "Karnataka",
+    "gstin": "29ZNYCZ1921N6ZP"
+  },
+  "line_items": [
+    {
+      "description": "Grass-roots leadingedge archive",
+      "quantity": 14,
+      "rate": 3070.42,
+      "tax_rate": 5,
+      "amount": 42985.88
+    },
+    {
+      "description": "Universal executive encoding",
+      "quantity": 13,
+      "rate": 4507.57,
+      "tax_rate": 12,
+      "amount": 58598.41
+    },
+    {
+      "description": "Future-proofed full-range functionalities",
+      "quantity": 9,
+      "rate": 317.49,
+      "tax_rate": 28,
+      "amount": 2857.41
+    },
+    {
+      "description": "Quality-focused attitude-oriented challenge",
+      "quantity": 1,
+      "rate": 2647.61,
+      "tax_rate": 12,
+      "amount": 2647.61
+    }
+  ],
+  "taxable_value": 107089.31,
+  "cgst": 5149.45,
+  "sgst": 5149.45,
+  "igst": 0.0,
+  "total": 117388.21
+}
