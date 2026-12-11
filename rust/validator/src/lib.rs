@@ -1,4 +1,5 @@
 use pyo3::prelude::*;
+
 const CHARSET: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /// Compute the 15th character of a GSTIN from its first 14 characters.
@@ -36,15 +37,141 @@ pub fn is_valid_gstin(gstin: &str) -> bool {
     checksum_char(&first14) == Some(chars[14])
 }
 
+// ---------- Tax math ----------
+
+const TOLERANCE: f64 = 0.01; // for values that should match exactly
+const TAX_TOLERANCE: f64 = 0.02; // for halved or rounded tax amounts
+
+pub struct LineItem {
+    pub quantity: f64,
+    pub rate: f64,
+    pub tax_rate: f64,
+    pub amount: f64,
+}
+
+pub struct Totals {
+    pub taxable_value: f64,
+    pub cgst: f64,
+    pub sgst: f64,
+    pub igst: f64,
+    pub total: f64,
+}
+
+fn close(a: f64, b: f64, tolerance: f64) -> bool {
+    (a - b).abs() <= tolerance
+}
+
+/// Returns a list of problems. An empty list means the math is consistent.
+pub fn check_tax_math(items: &[LineItem], totals: &Totals, same_state: bool) -> Vec<String> {
+    let mut problems = Vec::new();
+
+    for (i, item) in items.iter().enumerate() {
+        let expected = item.quantity * item.rate;
+        if !close(expected, item.amount, TOLERANCE) {
+            problems.push(format!(
+                "line {}: quantity x rate is {:.2} but the amount is {:.2}",
+                i + 1,
+                expected,
+                item.amount
+            ));
+        }
+    }
+
+    let sum_amounts: f64 = items.iter().map(|item| item.amount).sum();
+    if !close(sum_amounts, totals.taxable_value, TOLERANCE) {
+        problems.push(format!(
+            "taxable value {:.2} does not match the sum of line amounts {:.2}",
+            totals.taxable_value, sum_amounts
+        ));
+    }
+
+    let expected_tax: f64 = items
+        .iter()
+        .map(|item| item.amount * item.tax_rate / 100.0)
+        .sum();
+
+    if same_state {
+        if !close(totals.igst, 0.0, TOLERANCE) {
+            problems.push("IGST is charged on a same-state invoice".to_string());
+        }
+        if !close(totals.cgst, totals.sgst, TOLERANCE) {
+            problems.push(format!(
+                "CGST {:.2} and SGST {:.2} should be equal",
+                totals.cgst, totals.sgst
+            ));
+        }
+        if !close(totals.cgst + totals.sgst, expected_tax, TAX_TOLERANCE) {
+            problems.push(format!(
+                "CGST + SGST is {:.2} but the line items imply {:.2}",
+                totals.cgst + totals.sgst,
+                expected_tax
+            ));
+        }
+    } else {
+        if !close(totals.cgst, 0.0, TOLERANCE) || !close(totals.sgst, 0.0, TOLERANCE) {
+            problems.push("CGST or SGST is charged on an inter-state invoice".to_string());
+        }
+        if !close(totals.igst, expected_tax, TAX_TOLERANCE) {
+            problems.push(format!(
+                "IGST is {:.2} but the line items imply {:.2}",
+                totals.igst, expected_tax
+            ));
+        }
+    }
+
+    let expected_total = totals.taxable_value + totals.cgst + totals.sgst + totals.igst;
+    if !close(totals.total, expected_total, TAX_TOLERANCE) {
+        problems.push(format!(
+            "total {:.2} does not match taxable value plus taxes {:.2}",
+            totals.total, expected_total
+        ));
+    }
+
+    problems
+}
+
+// ---------- Python bindings ----------
+
 #[pyfunction]
 #[pyo3(name = "is_valid_gstin")]
 fn py_is_valid_gstin(gstin: &str) -> bool {
     is_valid_gstin(gstin)
 }
 
+#[pyfunction]
+#[pyo3(name = "check_tax_math")]
+fn py_check_tax_math(
+    items: Vec<(f64, f64, f64, f64)>, // (quantity, rate, tax_rate, amount)
+    taxable_value: f64,
+    cgst: f64,
+    sgst: f64,
+    igst: f64,
+    total: f64,
+    same_state: bool,
+) -> Vec<String> {
+    let items: Vec<LineItem> = items
+        .into_iter()
+        .map(|(quantity, rate, tax_rate, amount)| LineItem {
+            quantity,
+            rate,
+            tax_rate,
+            amount,
+        })
+        .collect();
+    let totals = Totals {
+        taxable_value,
+        cgst,
+        sgst,
+        igst,
+        total,
+    };
+    check_tax_math(&items, &totals, same_state)
+}
+
 #[pymodule]
 fn invoiceguard_validator(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_is_valid_gstin, m)?)?;
+    m.add_function(wrap_pyfunction!(py_check_tax_math, m)?)?;
     Ok(())
 }
 
@@ -67,5 +194,84 @@ mod tests {
         assert!(!is_valid_gstin("27AAPFU0939F1Z"));
         assert!(!is_valid_gstin("ABAAPFU0939F1ZV"));
         assert!(!is_valid_gstin(""));
+    }
+
+    fn sample_items() -> Vec<LineItem> {
+        vec![
+            LineItem {
+                quantity: 2.0,
+                rate: 100.0,
+                tax_rate: 18.0,
+                amount: 200.0,
+            },
+            LineItem {
+                quantity: 1.0,
+                rate: 50.0,
+                tax_rate: 5.0,
+                amount: 50.0,
+            },
+        ]
+    }
+
+    #[test]
+    fn accepts_consistent_same_state_invoice() {
+        let totals = Totals {
+            taxable_value: 250.0,
+            cgst: 19.25,
+            sgst: 19.25,
+            igst: 0.0,
+            total: 288.5,
+        };
+        assert!(check_tax_math(&sample_items(), &totals, true).is_empty());
+    }
+
+    #[test]
+    fn accepts_consistent_inter_state_invoice() {
+        let totals = Totals {
+            taxable_value: 250.0,
+            cgst: 0.0,
+            sgst: 0.0,
+            igst: 38.5,
+            total: 288.5,
+        };
+        assert!(check_tax_math(&sample_items(), &totals, false).is_empty());
+    }
+
+    #[test]
+    fn catches_a_wrong_total() {
+        let totals = Totals {
+            taxable_value: 250.0,
+            cgst: 19.25,
+            sgst: 19.25,
+            igst: 0.0,
+            total: 298.5,
+        };
+        assert!(!check_tax_math(&sample_items(), &totals, true).is_empty());
+    }
+
+    #[test]
+    fn catches_igst_on_a_same_state_invoice() {
+        let totals = Totals {
+            taxable_value: 250.0,
+            cgst: 0.0,
+            sgst: 0.0,
+            igst: 38.5,
+            total: 288.5,
+        };
+        assert!(!check_tax_math(&sample_items(), &totals, true).is_empty());
+    }
+
+    #[test]
+    fn catches_a_bad_line_item() {
+        let mut items = sample_items();
+        items[0].amount = 210.0;
+        let totals = Totals {
+            taxable_value: 260.0,
+            cgst: 19.25,
+            sgst: 19.25,
+            igst: 0.0,
+            total: 298.5,
+        };
+        assert!(!check_tax_math(&items, &totals, true).is_empty());
     }
 }
