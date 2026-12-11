@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-017",
+  "invoice_date": "2026-03-28",
+  "supplier": {
+    "name": "Comar-Bhattacharyya",
+    "address": "H.No. 902, Modi Street, Kulti-869993",
+    "state": "Telangana",
+    "gstin": "36STEPT1891A5Z3"
+  },
+  "buyer": {
+    "name": "Rai, Seshadri and Savant",
+    "address": "H.No. 99, Chaudhary Nagar, Rajpur Sonarpur 123281",
+    "state": "Tamil Nadu",
+    "gstin": "33KSBRQ1786D1ZH"
+  },
+  "line_items": [
+    {
+      "description": "Diverse 24hour installation",
+      "quantity": 18.0,
+      "rate": 2199.05,
+      "tax_rate": 18.0,
+      "amount": 39582.9
+    },
+    {
+      "description": "Organized system-worthy policy",
+      "quantity": 3.0,
+      "rate": 2579.21,
+      "tax_rate": 18.0,
+      "amount": 7737.63
+    },
+    {
+      "description": "Phased explicit alliance",
+      "quantity": 1.0,
+      "rate": 4262.92,
+      "tax_rate": 28.0,
+      "amount": 4262.92
+    },
+    {
+      "description": "Focused executive strategy",
+      "quantity": 4.0,
+      "rate": 2224.26,
+      "tax_rate": 18.0,
+      "amount": 8897.04
+    }
+  ],
+  "taxable_value": 60480.49,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 11312.78,
+  "total": 71793.27
+}

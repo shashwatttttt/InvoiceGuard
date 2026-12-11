@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-021",
+  "invoice_date": "2026-08-12",
+  "supplier": {
+    "name": "Nagy-Gulati",
+    "address": "605, Raj Chowk, Saharanpur-028951",
+    "state": "Tamil Nadu",
+    "gstin": "33PUFNL4893T1ZE"
+  },
+  "buyer": {
+    "name": "Chaudhry-Vora",
+    "address": "26/217, Nigam Road, Jodhpur-865780",
+    "state": "Haryana",
+    "gstin": "06YFFRE1004T8ZK"
+  },
+  "line_items": [
+    {
+      "description": "Secured asymmetric encoding",
+      "quantity": 2.0,
+      "rate": 1234.23,
+      "tax_rate": 18.0,
+      "amount": 2468.46
+    },
+    {
+      "description": "Self-enabling systemic forecast",
+      "quantity": 15.0,
+      "rate": 448.78,
+      "tax_rate": 12.0,
+      "amount": 6731.7
+    },
+    {
+      "description": "Focused value-added array",
+      "quantity": 9.0,
+      "rate": 3960.36,
+      "tax_rate": 12.0,
+      "amount": 35643.24
+    },
+    {
+      "description": "Optional bandwidth-monitored task-force",
+      "quantity": 14.0,
+      "rate": 662.4,
+      "tax_rate": 12.0,
+      "amount": 9273.6
+    }
+  ],
+  "taxable_value": 54117.0,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 6642.15,
+  "total": 60759.15
+}

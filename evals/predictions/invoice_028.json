@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-028",
+  "invoice_date": "2026-07-01",
+  "supplier": {
+    "name": "Bal, Loke and Balakrishnan",
+    "address": "45/502, Rattan Street, Ajmer-183667",
+    "state": "Uttar Pradesh",
+    "gstin": "09QXIL5702X7Z1"
+  },
+  "buyer": {
+    "name": "Dugar-Pingle",
+    "address": "91/02, Bawa Street, Darbhanga 679764",
+    "state": "Uttar Pradesh",
+    "gstin": "09DOZNX8284Z5ZG"
+  },
+  "line_items": [
+    {
+      "description": "Extended web-enabled migration",
+      "quantity": 4.0,
+      "rate": 2394.82,
+      "tax_rate": 5.0,
+      "amount": 9579.28
+    },
+    {
+      "description": "Customizable grid-enabled Internet solution",
+      "quantity": 5.0,
+      "rate": 3795.34,
+      "tax_rate": 12.0,
+      "amount": 18976.7
+    },
+    {
+      "description": "Customizable executive service-desk",
+      "quantity": 13.0,
+      "rate": 4839.62,
+      "tax_rate": 18.0,
+      "amount": 62915.06
+    },
+    {
+      "description": "Synergistic optimizing matrix",
+      "quantity": 3.0,
+      "rate": 3974.34,
+      "tax_rate": 5.0,
+      "amount": 11923.02
+    }
+  ],
+  "taxable_value": 103394.06,
+  "cgst": 7338.51,
+  "sgst": 7338.51,
+  "igst": 0.0,
+  "total": 118071.08
+}

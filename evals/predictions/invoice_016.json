@@ -1,0 +1,37 @@
+{
+  "invoice_number": "INV-016",
+  "invoice_date": "2026-03-17",
+  "supplier": {
+    "name": "Madan-Mohan",
+    "address": "H.No. 351, Goyal Circle, Thrissur 498941",
+    "state": "Delhi",
+    "gstin": "07CLWEG343817Z4"
+  },
+  "buyer": {
+    "name": "Minhas and Sons",
+    "address": "H.No. 08, Mahal Street, Meerut 271094",
+    "state": "Delhi",
+    "gstin": "07CAOZJ6767H4ZH"
+  },
+  "line_items": [
+    {
+      "description": "Phased mission-critical intranet",
+      "quantity": 20.0,
+      "rate": 846.67,
+      "tax_rate": 12.0,
+      "amount": 16933.4
+    },
+    {
+      "description": "Mandatory contextually-based application",
+      "quantity": 16.0,
+      "rate": 3380.35,
+      "tax_rate": 12.0,
+      "amount": 54085.6
+    }
+  ],
+  "taxable_value": 71019.0,
+  "cgst": 4261.14,
+  "sgst": 4261.14,
+  "igst": 0.0,
+  "total": 79541.28
+}

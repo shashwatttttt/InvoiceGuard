@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-009",
+  "invoice_date": "2026-12-09",
+  "supplier": {
+    "name": "Sabharwal-Kothari",
+    "address": "16/073, Sharma Ganj, Farrukhabad 303654",
+    "state": "Gujarat",
+    "gstin": "24JEVSP9608J2ZA"
+  },
+  "buyer": {
+    "name": "Mallick LLC",
+    "address": "H.No. 142, Lanka, Moradabad-556981",
+    "state": "Uttar Pradesh",
+    "gstin": "09GXTEH2368Q8ZQ"
+  },
+  "line_items": [
+    {
+      "description": "Networked object-oriented core",
+      "quantity": 2.0,
+      "rate": 552.26,
+      "tax_rate": 28.0,
+      "amount": 1104.52
+    },
+    {
+      "description": "Function-based 6thgeneration strategy",
+      "quantity": 9.0,
+      "rate": 316.03,
+      "tax_rate": 18.0,
+      "amount": 2844.27
+    },
+    {
+      "description": "Optional 24hour model",
+      "quantity": 5.0,
+      "rate": 3221.86,
+      "tax_rate": 18.0,
+      "amount": 16109.3
+    },
+    {
+      "description": "Public-key systemic success",
+      "quantity": 6.0,
+      "rate": 3732.03,
+      "tax_rate": 28.0,
+      "amount": 22392.18
+    }
+  ],
+  "taxable_value": 42450.27,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 9990.72,
+  "total": 52440.99
+}

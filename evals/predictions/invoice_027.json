@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-027",
+  "invoice_date": "2026-10-22",
+  "supplier": {
+    "name": "Setty-Rastogi",
+    "address": "H.No. 65, Prasad Road, Bhalswa Jahangir Pur-111615",
+    "state": "Maharashtra",
+    "gstin": "27LRXMH5099J7ZJ"
+  },
+  "buyer": {
+    "name": "Bhasin PLC",
+    "address": "56, Mani Nagar, Nagercoil 983273",
+    "state": "Telangana",
+    "gstin": "36VFKMG5592V7ZR"
+  },
+  "line_items": [
+    {
+      "description": "Customer-focused grid-enabled open architecture",
+      "quantity": 1.0,
+      "rate": 2873.05,
+      "tax_rate": 5.0,
+      "amount": 2873.05
+    },
+    {
+      "description": "Multi-layered bifurcated task-force",
+      "quantity": 20.0,
+      "rate": 3751.34,
+      "tax_rate": 18.0,
+      "amount": 75026.8
+    },
+    {
+      "description": "Grass-roots object-oriented definition",
+      "quantity": 8.0,
+      "rate": 3074.62,
+      "tax_rate": 18.0,
+      "amount": 24596.96
+    },
+    {
+      "description": "Optimized next generation throughput",
+      "quantity": 8.0,
+      "rate": 3219.43,
+      "tax_rate": 18.0,
+      "amount": 25755.44
+    }
+  ],
+  "taxable_value": 128252.25,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 22711.91,
+  "total": 150964.16
+}

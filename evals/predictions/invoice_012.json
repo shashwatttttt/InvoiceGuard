@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-012",
+  "invoice_date": "2026-01-10",
+  "supplier": {
+    "name": "Rajagopal Ltd",
+    "address": "H.No. 665, Shukla Circle, Ghaziabad-669096",
+    "state": "Karnataka",
+    "gstin": "29LYXQR1956K7ZR"
+  },
+  "buyer": {
+    "name": "Ahuja-Pandey",
+    "address": "88, Kannan, Muzaffarnagar 670656",
+    "state": "Uttar Pradesh",
+    "gstin": "09ERJTE5483G7Z2"
+  },
+  "line_items": [
+    {
+      "description": "Up-sized composite Local Area Network",
+      "quantity": 15.0,
+      "rate": 2264.75,
+      "tax_rate": 12.0,
+      "amount": 33971.25
+    },
+    {
+      "description": "De-engineered regional monitoring",
+      "quantity": 17.0,
+      "rate": 2418.61,
+      "tax_rate": 12.0,
+      "amount": 41116.37
+    },
+    {
+      "description": "Assimilated hybrid parallelism",
+      "quantity": 3.0,
+      "rate": 1490.55,
+      "tax_rate": 18.0,
+      "amount": 4471.65
+    },
+    {
+      "description": "Re-contextualized stable algorithm",
+      "quantity": 3.0,
+      "rate": 4110.27,
+      "tax_rate": 12.0,
+      "amount": 12330.81
+    }
+  ],
+  "taxable_value": 91890.08,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 11295.11,
+  "total": 103185.19
+}

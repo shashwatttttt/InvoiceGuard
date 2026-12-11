@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-015",
+  "invoice_date": "2026-09-07",
+  "supplier": {
+    "name": "Chadha LLC",
+    "address": "99, Nayar Marg, Shimla-273545",
+    "state": "Tamil Nadu",
+    "gstin": "33KOKFK9568Y7ZM"
+  },
+  "buyer": {
+    "name": "Majumdar-Anne",
+    "address": "678, Soni Ganj, Sultan Pur Majra-143634",
+    "state": "Tamil Nadu",
+    "gstin": "33YHKXV5778P4Z0"
+  },
+  "line_items": [
+    {
+      "description": "Switchable optimal hub",
+      "quantity": 14.0,
+      "rate": 2479.65,
+      "tax_rate": 28.0,
+      "amount": 34715.1
+    },
+    {
+      "description": "Phased neutral moderator",
+      "quantity": 11.0,
+      "rate": 3377.48,
+      "tax_rate": 28.0,
+      "amount": 37152.28
+    },
+    {
+      "description": "Monitored interactive synergy",
+      "quantity": 6.0,
+      "rate": 4218.48,
+      "tax_rate": 12.0,
+      "amount": 25310.88
+    },
+    {
+      "description": "Reactive full-range help-desk",
+      "quantity": 20.0,
+      "rate": 2717.21,
+      "tax_rate": 28.0,
+      "amount": 54344.2
+    }
+  ],
+  "taxable_value": 151522.46,
+  "cgst": 19188.27,
+  "sgst": 19188.27,
+  "igst": 0.0,
+  "total": 189899.0
+}

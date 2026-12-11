@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-001",
+  "invoice_date": "2026-11-17",
+  "supplier": {
+    "name": "Choudhury, Bakshi and Maharaj",
+    "address": "181, Sami, Ludhiana-338908",
+    "state": "Haryana",
+    "gstin": "06AHFTR8040G4Z0"
+  },
+  "buyer": {
+    "name": "Saini and Sons",
+    "address": "H.No. 265, Dugal Road, Naihati-161559",
+    "state": "Delhi",
+    "gstin": "07OSSKL2871N6Z0"
+  },
+  "line_items": [
+    {
+      "description": "Fundamental 6thgeneration superstructure",
+      "quantity": 5.0,
+      "rate": 1155.04,
+      "tax_rate": 18.0,
+      "amount": 5775.2
+    },
+    {
+      "description": "Persevering national capability",
+      "quantity": 4.0,
+      "rate": 554.45,
+      "tax_rate": 5.0,
+      "amount": 2217.8
+    },
+    {
+      "description": "Multi-tiered attitude-oriented neural-net",
+      "quantity": 12.0,
+      "rate": 4252.72,
+      "tax_rate": 18.0,
+      "amount": 51032.64
+    },
+    {
+      "description": "Implemented responsive process improvement",
+      "quantity": 2.0,
+      "rate": 3675.69,
+      "tax_rate": 5.0,
+      "amount": 7351.38
+    }
+  ],
+  "taxable_value": 66377.02,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 10703.87,
+  "total": 77080.89
+}

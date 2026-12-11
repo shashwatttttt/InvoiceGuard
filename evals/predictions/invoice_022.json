@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-022",
+  "invoice_date": "2026-05-06",
+  "supplier": {
+    "name": "Chaudhry, Sawhney and Ganesan",
+    "address": "H.No. 504, Prasad Path, Ulhasnagar 869222",
+    "state": "Uttar Pradesh",
+    "gstin": "09XVBEH7521W5ZP"
+  },
+  "buyer": {
+    "name": "Raja PLC",
+    "address": "23/74, Kumer Chowk, Kirari Suleman Nagar-821759",
+    "state": "Maharashtra",
+    "gstin": "27NMCBL3209S1Z3"
+  },
+  "line_items": [
+    {
+      "description": "Innovative scalable interface",
+      "quantity": 19.0,
+      "rate": 297.14,
+      "tax_rate": 12.0,
+      "amount": 5645.66
+    },
+    {
+      "description": "Team-oriented eco-centric knowledgebase",
+      "quantity": 16.0,
+      "rate": 2642.92,
+      "tax_rate": 28.0,
+      "amount": 42286.72
+    },
+    {
+      "description": "Innovative dedicated info-mediaries",
+      "quantity": 9.0,
+      "rate": 989.3,
+      "tax_rate": 28.0,
+      "amount": 8903.7
+    },
+    {
+      "description": "Polarized bi-directional encoding",
+      "quantity": 16.0,
+      "rate": 4848.37,
+      "tax_rate": 28.0,
+      "amount": 77573.92
+    }
+  ],
+  "taxable_value": 134410.0,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 36731.49,
+  "total": 171141.49
+}

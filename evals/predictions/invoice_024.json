@@ -1,0 +1,51 @@
+{
+  "invoice_number": "INV-024",
+  "invoice_date": "2026-05-01",
+  "supplier": {
+    "name": "Atwal-Lalla",
+    "address": "H.No. 49, Prabhu Marg, Muzaffarpur 098593",
+    "state": "Tamil Nadu",
+    "gstin": "33CZXL8475I7ZP"
+  },
+  "buyer": {
+    "name": "Bhatnagar, Shetty and Mittal",
+    "address": "004, D'Alia Chowk, Noida-675869",
+    "state": "Telangana",
+    "gstin": "36GOJXN8827N6ZC"
+  },
+  "line_items": [
+    {
+      "description": "User-friendly upward-trending collaboration",
+      "quantity": 1.0,
+      "rate": 1485.91,
+      "tax_rate": 18.0,
+      "amount": 1485.91
+    },
+    {
+      "description": "Operative solution-oriented attitude",
+      "quantity": 19.0,
+      "rate": 2941.62,
+      "tax_rate": 28.0,
+      "amount": 55890.78
+    },
+    {
+      "description": "Pre-emptive reciprocal installation",
+      "quantity": 5.0,
+      "rate": 2288.08,
+      "tax_rate": 28.0,
+      "amount": 11440.4
+    },
+    {
+      "description": "Grass-roots 5thgeneration solution",
+      "quantity": 12.0,
+      "rate": 1728.96,
+      "tax_rate": 28.0,
+      "amount": 20747.52
+    }
+  ],
+  "taxable_value": 89564.61,
+  "cgst": 0.0,
+  "sgst": 0.0,
+  "igst": 24929.5,
+  "total": 114494.11
+}

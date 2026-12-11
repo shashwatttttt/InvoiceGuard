@@ -1,0 +1,37 @@
+{
+  "invoice_number": "INV-020",
+  "invoice_date": "2026-05-04",
+  "supplier": {
+    "name": "Khatri, Dutt and Mukhopadhyay",
+    "address": "H.No. 317, Dube Zila, Jaina 677378",
+    "state": "Gujarat",
+    "gstin": "24JHSDB0296Y8ZM"
+  },
+  "buyer": {
+    "name": "Rajagopal and Sons",
+    "address": "H.No. 65, Loke Circle, Ichalkaranji-997278",
+    "state": "Gujarat",
+    "gstin": "24AHMIZ2810P2Z2"
+  },
+  "line_items": [
+    {
+      "description": "Polarized grid-enabled groupware",
+      "quantity": 5.0,
+      "rate": 831.07,
+      "tax_rate": 18.0,
+      "amount": 4155.35
+    },
+    {
+      "description": "Reactive well-modulated moratorium",
+      "quantity": 3.0,
+      "rate": 4970.2,
+      "tax_rate": 5.0,
+      "amount": 14910.6
+    }
+  ],
+  "taxable_value": 19065.95,
+  "cgst": 746.75,
+  "sgst": 746.75,
+  "igst": 0.0,
+  "total": 20559.45
+}

@@ -1,0 +1,37 @@
+{
+  "invoice_number": "INV-014",
+  "invoice_date": "2026-11-04",
+  "supplier": {
+    "name": "Mukhopadhyay Inc",
+    "address": "66/31, Kibe, Barasat 905865",
+    "state": "Karnataka",
+    "gstin": "29YXPSN8587P8ZW"
+  },
+  "buyer": {
+    "name": "Toor Ltd",
+    "address": "71, Pathak Marg, Jamnagar 284987",
+    "state": "Karnataka",
+    "gstin": "29GQTNQ2022K9Z2"
+  },
+  "line_items": [
+    {
+      "description": "Persistent intermediate superstructure",
+      "quantity": 5.0,
+      "rate": 839.07,
+      "tax_rate": 28.0,
+      "amount": 4195.35
+    },
+    {
+      "description": "Reverse-engineered encompassing Graphic Interface",
+      "quantity": 5.0,
+      "rate": 3561.45,
+      "tax_rate": 5.0,
+      "amount": 17807.25
+    }
+  ],
+  "taxable_value": 22002.6,
+  "cgst": 1032.53,
+  "sgst": 1032.53,
+  "igst": 0.0,
+  "total": 24067.66
+}
