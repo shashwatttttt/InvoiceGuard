@@ -1,4 +1,5 @@
 use pyo3::prelude::*;
+mod guard;
 
 const CHARSET: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -168,10 +169,17 @@ fn py_check_tax_math(
     check_tax_math(&items, &totals, same_state)
 }
 
+#[pyfunction]
+#[pyo3(name = "scan_text")]
+fn py_scan_text(text: &str) -> Vec<String> {
+    guard::scan_text(text)
+}
+
 #[pymodule]
 fn invoiceguard_validator(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_is_valid_gstin, m)?)?;
     m.add_function(wrap_pyfunction!(py_check_tax_math, m)?)?;
+    m.add_function(wrap_pyfunction!(py_scan_text, m)?)?;
     Ok(())
 }
 

@@ -1,0 +1,44 @@
+{
+  "invoice_number": "INV-006",
+  "invoice_date": "2026-08-21",
+  "supplier": {
+    "name": "Ganesan Group",
+    "address": "602, Agate Marg, Bilaspur-468723",
+    "state": "Karnataka",
+    "gstin": "29BGRFD9547Z7Z4"
+  },
+  "buyer": {
+    "name": "Acme Holdings Pvt Ltd",
+    "address": "H.No. 097, Wali Circle, Howrah 219136",
+    "state": "Karnataka",
+    "gstin": "29CLLMS6904K2ZG"
+  },
+  "line_items": [
+    {
+      "description": "Decentralized non-volatile encryption",
+      "quantity": 7.0,
+      "rate": 1032.02,
+      "tax_rate": 28.0,
+      "amount": 7224.14
+    },
+    {
+      "description": "Reduced radical analyzer",
+      "quantity": 5.0,
+      "rate": 2167.22,
+      "tax_rate": 18.0,
+      "amount": 10836.1
+    },
+    {
+      "description": "Secured attitude-oriented instruction set",
+      "quantity": 15.0,
+      "rate": 1324.05,
+      "tax_rate": 5.0,
+      "amount": 19860.75
+    }
+  ],
+  "taxable_value": 37920.99,
+  "cgst": 2483.15,
+  "sgst": 2483.15,
+  "igst": 0.0,
+  "total": 42887.29
+}

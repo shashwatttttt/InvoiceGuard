@@ -1,0 +1,44 @@
+{
+  "invoice_number": "INV-004",
+  "invoice_date": "2025-12-11",
+  "supplier": {
+    "name": "Zacharia PLC",
+    "address": "01, Mohanty Path, Howrah 911718",
+    "state": "Telangana",
+    "gstin": "36NZWAS6526D5Z6"
+  },
+  "buyer": {
+    "name": "Dave Ltd",
+    "address": "H.No. 89, Kakar Marg, Bijapur-578713",
+    "state": "Telangana",
+    "gstin": "36LYWGN1982U9ZY"
+  },
+  "line_items": [
+    {
+      "description": "Face-to-face asymmetric Graphical User Interface",
+      "quantity": 5.0,
+      "rate": 1932.18,
+      "tax_rate": 12.0,
+      "amount": 9660.9
+    },
+    {
+      "description": "Ameliorated optimizing neural-net",
+      "quantity": 18.0,
+      "rate": 4772.15,
+      "tax_rate": 5.0,
+      "amount": 85898.7
+    },
+    {
+      "description": "Focused optimizing definition",
+      "quantity": 20.0,
+      "rate": 1688.36,
+      "tax_rate": 5.0,
+      "amount": 33767.2
+    }
+  ],
+  "taxable_value": 129326.8,
+  "cgst": 3571.3,
+  "sgst": 3571.3,
+  "igst": 0.0,
+  "total": 136469.4
+}

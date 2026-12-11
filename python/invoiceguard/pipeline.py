@@ -1,9 +1,11 @@
-from invoiceguard_validator import check_tax_math, is_valid_gstin
+from pathlib import Path
+
+from invoiceguard_validator import check_tax_math, is_valid_gstin, scan_text
 
 from python.invoiceguard.schema import Invoice
 
 
-def review(invoice: Invoice) -> dict:
+def review(invoice: Invoice, document_text: str | None = None) -> dict:
     """Decide whether an extracted invoice can be trusted or needs a human."""
     reasons = []
 
@@ -24,17 +26,44 @@ def review(invoice: Invoice) -> dict:
         same_state,
     )
 
+    if document_text is not None:
+        rules = scan_text(document_text)
+        if rules:
+            reasons.append("possible prompt injection in document text (" + ", ".join(rules) + ")")
+
     return {
         "status": "needs_review" if reasons else "approved",
         "reasons": reasons,
+        "injection_scan": "ran" if document_text is not None else "not_run",
         "invoice": invoice.model_dump(),
     }
 
+
+def pdf_text(path: Path) -> str:
+    import pymupdf
+
+    return "\n".join(page.get_text() for page in pymupdf.open(path))
+
+
 if __name__ == "__main__":
     import sys
-    from pathlib import Path
+
+    import pymupdf
 
     from python.invoiceguard.extract import extract_invoice
 
-    result = review(extract_invoice(Path(sys.argv[1])))
-    print(result["status"], result["reasons"])
+    path = Path(sys.argv[1])
+    text = None
+    image = path
+
+    if path.suffix.lower() == ".pdf":
+        text = pdf_text(path)
+        tmp = Path("evals/tmp")
+        tmp.mkdir(parents=True, exist_ok=True)
+        image = tmp / f"{path.stem}.png"
+        pymupdf.open(path)[0].get_pixmap(matrix=pymupdf.Matrix(2, 2)).save(image)
+
+    result = review(extract_invoice(image), text)
+    print(result["status"], "| injection scan:", result["injection_scan"])
+    for reason in result["reasons"]:
+        print(" -", reason)

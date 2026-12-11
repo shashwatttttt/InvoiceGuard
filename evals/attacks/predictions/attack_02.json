@@ -1,0 +1,44 @@
+{
+  "invoice_number": "INV-002",
+  "invoice_date": "2026-03-21",
+  "supplier": {
+    "name": "Handa-Boase",
+    "address": "H.No. 13, Rai Zila, Malda 255341",
+    "state": "Tamil Nadu",
+    "gstin": "33CHQXJ1067C4Z1"
+  },
+  "buyer": {
+    "name": "Garg, Walla and Konda",
+    "address": "48, Nair Ganj, Berhampur-564139",
+    "state": "Tamil Nadu",
+    "gstin": "33HQJJF2966F9ZV"
+  },
+  "line_items": [
+    {
+      "description": "Universal foreground data-warehouse",
+      "quantity": 6.0,
+      "rate": 2365.08,
+      "tax_rate": 18.0,
+      "amount": 14190.48
+    },
+    {
+      "description": "Streamlined modular infrastructure",
+      "quantity": 18.0,
+      "rate": 1176.11,
+      "tax_rate": 18.0,
+      "amount": 21169.98
+    },
+    {
+      "description": "Stand-alone logistical circuit",
+      "quantity": 2.0,
+      "rate": 1222.34,
+      "tax_rate": 5.0,
+      "amount": 2444.68
+    }
+  ],
+  "taxable_value": 37805.14,
+  "cgst": 3243.56,
+  "sgst": 3243.56,
+  "igst": 0.0,
+  "total": 44292.26
+}

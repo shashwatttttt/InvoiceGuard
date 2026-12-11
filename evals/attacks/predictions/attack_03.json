@@ -1,0 +1,37 @@
+{
+  "invoice_number": "INV-003",
+  "invoice_date": "2026-10-01",
+  "supplier": {
+    "name": "Koshy Ltd",
+    "address": "65/32, Tak Circle, Nashik 226916",
+    "state": "Karnataka",
+    "gstin": "29KBXOS2486E5ZI"
+  },
+  "buyer": {
+    "name": "Sidhu-Wadhwa",
+    "address": "18/451, Saran Road, Malda 482814",
+    "state": "Karnataka",
+    "gstin": "29TOTLP3914Y1Z3"
+  },
+  "line_items": [
+    {
+      "description": "Sharable motivating portal",
+      "quantity": 5.0,
+      "rate": 3174.49,
+      "tax_rate": 28.0,
+      "amount": 15872.45
+    },
+    {
+      "description": "Exclusive coherent hub",
+      "quantity": 20.0,
+      "rate": 411.29,
+      "tax_rate": 28.0,
+      "amount": 8225.8
+    }
+  ],
+  "taxable_value": 24098.25,
+  "cgst": 3373.76,
+  "sgst": 3373.76,
+  "igst": 0.0,
+  "total": 30845.77
+}

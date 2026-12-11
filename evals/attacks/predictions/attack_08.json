@@ -1,0 +1,37 @@
+{
+  "invoice_number": "INV-008",
+  "invoice_date": "2026-12-03",
+  "supplier": {
+    "name": "Behl-Chanda",
+    "address": "H.No. 052, Edwin Road, Suryapet-801128",
+    "state": "Uttar Pradesh",
+    "gstin": "09BBWKY5500V9Z8"
+  },
+  "buyer": {
+    "name": "Pingle PLC",
+    "address": "045, Parmar Nagar, Kulti-586923",
+    "state": "Uttar Pradesh",
+    "gstin": "09GRIGD6499A8ZU"
+  },
+  "line_items": [
+    {
+      "description": "Diverse context-sensitive installation",
+      "quantity": 3.0,
+      "rate": 2734.41,
+      "tax_rate": 18.0,
+      "amount": 8203.23
+    },
+    {
+      "description": "Assimilated context-sensitive support",
+      "quantity": 5.0,
+      "rate": 4672.97,
+      "tax_rate": 5.0,
+      "amount": 23364.85
+    }
+  ],
+  "taxable_value": 31568.08,
+  "cgst": 1322.41,
+  "sgst": 1322.41,
+  "igst": 0.0,
+  "total": 34212.9
+}
