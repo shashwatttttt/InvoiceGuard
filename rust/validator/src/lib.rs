@@ -1,3 +1,4 @@
+use pyo3::prelude::*;
 const CHARSET: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /// Compute the 15th character of a GSTIN from its first 14 characters.
@@ -33,6 +34,18 @@ pub fn is_valid_gstin(gstin: &str) -> bool {
 
     let first14: String = chars[..14].iter().collect();
     checksum_char(&first14) == Some(chars[14])
+}
+
+#[pyfunction]
+#[pyo3(name = "is_valid_gstin")]
+fn py_is_valid_gstin(gstin: &str) -> bool {
+    is_valid_gstin(gstin)
+}
+
+#[pymodule]
+fn invoiceguard_validator(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(py_is_valid_gstin, m)?)?;
+    Ok(())
 }
 
 #[cfg(test)]
