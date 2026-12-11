@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvoiceGuard</title>
+<style>
+:root{
+  --bg:#f6f7fb;--card:#fff;--text:#1a1d29;--muted:#6b7280;--line:#e6e8f0;
+  --accent:#4f46e5;--accent-soft:#eef0ff;
+  --ok:#15803d;--ok-soft:#e8f7ee;--warn:#b45309;--warn-soft:#fff4e0;--bad:#dc2626;--bad-soft:#fdeaea;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 6px 20px rgba(16,24,40,.05);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1117;--card:#171a23;--text:#e8eaf0;--muted:#98a0b3;--line:#262a36;
+  --accent:#818cf8;--accent-soft:#1e2140;
+  --ok:#4ade80;--ok-soft:#12261b;--warn:#fbbf24;--warn-soft:#2b2210;--bad:#f87171;--bad-soft:#2d1717;--shadow:none;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:24px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:18px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#a78bfa);display:grid;place-items:center;color:#fff}
+.hint{color:var(--muted);font-size:12px}
+kbd{background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;margin:0 2px;font:inherit;font-size:11px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s,border-color .15s,box-shadow .15s}
+.stat:hover{transform:translateY(-2px)}
+.stat.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.stat b{display:block;font-size:28px;line-height:1.15}
+.stat span{color:var(--muted);font-size:12px}
+.main{display:grid;grid-template-columns:370px 1fr;gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.search{width:100%;border:0;border-bottom:1px solid var(--line);padding:14px 16px;background:transparent;color:var(--text);font:inherit}
+.search:focus{outline:none;background:var(--accent-soft)}
+.list{max-height:calc(100vh - 290px);overflow:auto}
+.row{display:flex;gap:11px;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
+.row:hover{background:var(--accent-soft)}
+.row.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;margin-top:7px;flex:none}
+.dot.pending{background:var(--warn)}.dot.auto_approved,.dot.approved{background:var(--ok)}.dot.rejected{background:var(--bad)}
+.rmain{flex:1;min-width:0}
+.rtop{display:flex;justify-content:space-between;gap:8px}
+.rtop span{color:var(--muted);font-variant-numeric:tabular-nums}
+.rsub{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtags{margin-top:4px}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;margin-right:5px}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}.tag.bad{background:var(--bad-soft);color:var(--bad)}
+.empty{padding:60px 24px;text-align:center;color:var(--muted)}
+#detail{padding:22px}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.dhead h2{margin:0;font-size:20px}.sub{color:var(--muted);font-size:12px;margin-top:2px}
+.pill{padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.pending{background:var(--warn-soft);color:var(--warn)}
+.pill.auto_approved,.pill.approved{background:var(--ok-soft);color:var(--ok)}
+.pill.rejected{background:var(--bad-soft);color:var(--bad)}
+.chip{display:inline-block;padding:6px 12px;border-radius:999px;font-size:12.5px;margin:0 6px 6px 0}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.sec{margin:18px 0 8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.g5{grid-template-columns:repeat(5,1fr)}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+input.f{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
+input.f:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.mono{font-family:ui-monospace,Consolas,monospace;letter-spacing:.4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:12px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 16px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;transition:transform .1s,filter .15s}
+.btn:hover{transform:translateY(-1px);filter:brightness(.97)}.btn:active{transform:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);background:#1a1d29;color:#fff;padding:11px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:0;color:#a5b4fc;font:inherit;font-weight:600;cursor:pointer}
+@media(max-width:900px){.main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.g5{grid-template-columns:repeat(2,1fr)}.list{max-height:320px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="logo">🛡</div>InvoiceGuard</div>
+    <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>A</kbd> approve · <kbd>R</kbd> reject</div>
+  </header>
+  <section class="stats" id="stats"></section>
+  <div class="main">
+    <aside class="panel">
+      <input class="search" id="q" placeholder="Search invoices or suppliers…">
+      <div class="list" id="list"></div>
+    </aside>
+    <main class="panel" id="detail"></main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const enc = encodeURIComponent;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'}).format(Number(n) || 0);
+const LABEL = {pending:'Needs review', auto_approved:'Auto-approved', approved:'Approved', rejected:'Rejected'};
+const ORDER = ['pending', 'auto_approved', 'approved', 'rejected'];
+const getPath = (o, p) => p.split('.').reduce((a, b) => a?.[b], o);
+const setPath = (o, p, v) => { const k = p.split('.'); const last = k.pop(); k.reduce((a, b) => a[b], o)[last] = v; };
+const isInj = r => r.includes('prompt injection');
+
+let items = [], filter = 'pending', query = '', selected = null, current = null, work = null, orig = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
+  return r.json();
+}
+
+const visible = () => items.filter(i =>
+  (filter === 'all' || i.decision === filter) &&
+  (!query || (i.name + ' ' + i.supplier + ' ' + i.source).toLowerCase().includes(query)));
+
+function renderStats() {
+  $('#stats').innerHTML = ORDER.map(k => `
+    <div class="stat ${filter === k ? 'active' : ''}" data-f="${k}">
+      <b>${items.filter(i => i.decision === k).length}</b><span>${LABEL[k]}</span>
+    </div>`).join('');
+}
+
+function renderList() {
+  const rows = visible();
+  $('#list').innerHTML = rows.length ? rows.map(i => `
+    <div class="row ${i.name === selected ? 'sel' : ''}" data-name="${esc(i.name)}">
+      <span class="dot ${i.decision}"></span>
+      <div class="rmain">
+        <div class="rtop"><b>${esc(i.name)}</b><span>${money(i.total)}</span></div>
+        <div class="rsub">${esc(i.supplier)}</div>
+        <div class="rtags">
+          ${i.source === 'attack' ? '<span class="tag bad">attack test</span>' : ''}
+          ${i.reasons.length ? `<span class="tag warn">${i.reasons.length} flag${i.reasons.length > 1 ? 's' : ''}</span>` : ''}
+        </div>
+      </div>
+    </div>`).join('') : '<div class="empty">Nothing here. All clear ✨</div>';
+}
+
+const reasonsHtml = rs => rs.length
+  ? rs.map(r => `<span class="chip ${isInj(r) ? 'bad' : 'warn'}">${esc(r)}</span>`).join('')
+  : '<span class="chip ok">✓ All checks passed</span>';
+
+const field = (label, path, cls = '', type = 'text') => `
+  <div><label>${label}</label>
+  <input class="f ${cls}" type="${type}" ${type === 'number' ? 'step="0.01"' : ''}
+    data-path="${path}" value="${esc(getPath(work, path))}"></div>`;
+
+function renderDetail() {
+  const d = $('#detail');
+  if (!current) {
+    d.innerHTML = '<div class="empty">Select an invoice to review it.</div>';
+    return;
+  }
+  const c = current;
+  d.innerHTML = `<div class="fade">
+    <div class="dhead">
+      <div><h2>${esc(c.name)}</h2>
+        <div class="sub">${esc(c.source)} · injection scan ${esc(c.injection_scan.replace('_', ' '))}</div></div>
+      <span class="pill ${c.decision}">${LABEL[c.decision]}</span>
+    </div>
+    <div id="reasons">${reasonsHtml(c.reasons)}</div>
+    <div class="sec">Invoice</div>
+    <div class="grid">
+      ${field('Invoice number', 'invoice_number')}${field('Date', 'invoice_date')}
+      ${field('Supplier', 'supplier.name')}${field('Supplier GSTIN', 'supplier.gstin', 'mono')}
+      ${field('Buyer', 'buyer.name')}${field('Buyer GSTIN', 'buyer.gstin', 'mono')}
+    </div>
+    <div class="sec">Amounts</div>
+    <div class="grid g5">
+      ${field('Taxable value', 'taxable_value', '', 'number')}${field('CGST', 'cgst', '', 'number')}
+      ${field('SGST', 'sgst', '', 'number')}${field('IGST', 'igst', '', 'number')}
+      ${field('Total', 'total', '', 'number')}
+    </div>
+    <div class="sec">Line items</div>
+    <table><tr><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Tax</th><th class="n">Amount</th></tr>
+      ${c.data.line_items.map(i => `<tr><td>${esc(i.description)}</td><td class="n">${esc(i.quantity)}</td>
+        <td class="n">${money(i.rate)}</td><td class="n">${esc(i.tax_rate)}%</td><td class="n">${money(i.amount)}</td></tr>`).join('')}
+    </table>
+    <div class="actions">
+      <button class="btn" id="recheck">Re-check</button>
+      <button class="btn danger" id="reject">Reject <kbd>R</kbd></button>
+      <button class="btn primary" id="approve">${c.reasons.some(isInj) ? 'Approve anyway' : 'Approve'} <kbd>A</kbd></button>
+    </div></div>`;
+  d.querySelectorAll('input[data-path]').forEach(el => el.oninput = () =>
+    setPath(work, el.dataset.path, el.type === 'number' ? Number(el.value) : el.value));
+  $('#recheck').onclick = recheck;
+  $('#approve').onclick = () => decide('approved');
+  $('#reject').onclick = () => decide('rejected');
+}
+
+async function select(name) {
+  selected = name;
+  current = await api(`/api/invoices/${enc(name)}`);
+  orig = JSON.parse(JSON.stringify(current.data));
+  work = JSON.parse(JSON.stringify(current.data));
+  renderList(); renderDetail();
+  document.querySelector('.row.sel')?.scrollIntoView({block:'nearest'});
+}
+
+async function recheck() {
+  try {
+    const r = await api(`/api/invoices/${enc(current.name)}/recheck`, {data: work});
+    current.reasons = r.reasons;
+    $('#reasons').innerHTML = reasonsHtml(r.reasons);
+    toast(r.reasons.length ? `${r.reasons.length} issue${r.reasons.length > 1 ? 's' : ''} remain` : 'All checks passed ✓');
+  } catch (e) { toast(e.message); }
+}
+
+async function decide(decision) {
+  if (!current) return;
+  const name = current.name, prev = {decision: current.decision, data: orig};
+  const edited = JSON.stringify(work) !== JSON.stringify(orig);
+  try {
+    const res = await api(`/api/invoices/${enc(name)}/decision`, {decision, data: edited ? work : null});
+    const idx = visible().findIndex(i => i.name === name);
+    const it = items.find(i => i.name === name);
+    it.decision = decision; it.reasons = res.reasons;
+    if (edited) { it.supplier = work.supplier.name; it.total = work.total; }
+    renderStats();
+    const after = visible(), stay = after.some(i => i.name === name);
+    const next = stay ? (after[idx + 1] || after[idx]) : after[Math.min(idx, after.length - 1)];
+    renderList();
+    if (next) await select(next.name); else { current = null; selected = null; renderDetail(); }
+    toast(`${LABEL[decision]} · ${name}`, () => undo(name, prev));
+  } catch (e) { toast(e.message); }
+}
+
+async function undo(name, prev) {
+  try {
+    const res = await api(`/api/invoices/${enc(name)}/decision`, {decision: prev.decision, data: prev.data});
+    const it = items.find(i => i.name === name);
+    Object.assign(it, {decision: prev.decision, reasons: res.reasons, supplier: prev.data.supplier.name, total: prev.data.total});
+    renderStats(); renderList(); await select(name); toast('Restored');
+  } catch (e) { toast(e.message); }
+}
+
+let tt;
+function toast(msg, undoFn) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>` + (undoFn ? '<button id="undo">Undo</button>' : '');
+  t.classList.add('show');
+  if (undoFn) $('#undo').onclick = () => { t.classList.remove('show'); undoFn(); };
+  clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 5000);
+}
+
+$('#stats').onclick = e => {
+  const card = e.target.closest('.stat'); if (!card) return;
+  filter = filter === card.dataset.f ? 'all' : card.dataset.f;
+  renderStats(); renderList();
+  const first = visible()[0]; if (first) select(first.name);
+};
+$('#list').onclick = e => { const r = e.target.closest('.row'); if (r) select(r.dataset.name); };
+$('#q').oninput = e => { query = e.target.value.toLowerCase(); renderList(); };
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA/.test(document.activeElement.tagName) || e.metaKey || e.ctrlKey) return;
+  const rows = visible(), idx = rows.findIndex(i => i.name === selected);
+  if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); rows[idx + 1] && select(rows[idx + 1].name); }
+  else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); rows[idx - 1] && select(rows[idx - 1].name); }
+  else if (e.key === 'a') decide('approved');
+  else if (e.key === 'r') decide('rejected');
+});
+
+(async () => {
+  items = await api('/api/invoices');
+  renderStats(); renderList();
+  const first = visible()[0]; if (first) await select(first.name); else renderDetail();
+})();
+</script>
+</body>
+</html>
