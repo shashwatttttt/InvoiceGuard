@@ -1,5 +1,7 @@
 # InvoiceGuard
 
+[![CI](https://github.com/shashwatttttt/InvoiceGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/shashwatttttt/InvoiceGuard/actions/workflows/ci.yml)
+
 **Open-source, security-hardened invoice extraction and GST validation for startups and small businesses.**
 
 InvoiceGuard reads messy invoices (PDFs, scans, phone photos), extracts structured data with a local vision-language model, validates it with a Rust rules engine, and routes anything doubtful to human review. Invoice text is treated as untrusted input: the model is never given tools or permissions, a prompt-injection guard scans the document, and every result is checked by deterministic code before it is trusted.
