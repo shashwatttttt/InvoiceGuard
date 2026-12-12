@@ -29,7 +29,7 @@ def combined_reasons(item, data):
         invoice = Invoice(**data)
     except ValidationError:
         raise HTTPException(422, "The edited invoice has invalid values")
-    kept = [r for r in item["reasons"] if "prompt injection" in r]
+    kept = [r for r in item["reasons"] if "prompt injection" in r or "possible duplicate" in r]
     return kept + review(invoice)["reasons"]
 
 

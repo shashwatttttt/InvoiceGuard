@@ -101,3 +101,11 @@ def counts():
             "SELECT decision, COUNT(*) AS n FROM invoices GROUP BY decision"
         ).fetchall()
     return {r["decision"]: r["n"] for r in rows}
+
+def all_data(exclude=None):
+    """Every stored invoice as (name, data), for duplicate checks."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT name, data FROM invoices WHERE name != ?", (exclude or "",)
+        ).fetchall()
+    return [(r["name"], json.loads(r["data"])) for r in rows]

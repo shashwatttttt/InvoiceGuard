@@ -2,10 +2,11 @@ from pathlib import Path
 
 from invoiceguard_validator import check_tax_math, is_valid_gstin, scan_text
 
+from python.invoiceguard.checks import duplicate_reasons, sanity_reasons
 from python.invoiceguard.schema import Invoice
 
 
-def review(invoice: Invoice, document_text: str | None = None) -> dict:
+def review(invoice: Invoice, document_text: str | None = None, known: list | None = None) -> dict:
     """Decide whether an extracted invoice can be trusted or needs a human."""
     reasons = []
 
@@ -25,6 +26,11 @@ def review(invoice: Invoice, document_text: str | None = None) -> dict:
         invoice.total,
         same_state,
     )
+
+    reasons += sanity_reasons(invoice)
+
+    if known:
+        reasons += duplicate_reasons(invoice, known)
 
     if document_text is not None:
         rules = scan_text(document_text)
