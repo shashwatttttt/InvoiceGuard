@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/validator
+
+      - name: Rust tests
+        working-directory: rust/validator
+        run: cargo test
+
+      - name: Install Python dependencies
+        run: pip install maturin pytest pydantic pymupdf
+
+      - name: Build the Rust module
+        run: |
+          maturin build --release -m rust/validator/Cargo.toml
+          pip install rust/validator/target/wheels/*.whl
+
+      - name: Python tests
+        run: python -m pytest -q
