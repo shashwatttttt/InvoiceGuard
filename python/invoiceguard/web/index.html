@@ -78,13 +78,23 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{background:none;border:0;color:#a5b4fc;font:inherit;font-weight:600;cursor:pointer}
 @media(max-width:900px){.main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.g5{grid-template-columns:repeat(2,1fr)}.list{max-height:320px}}
+.right{display:flex;gap:18px;align-items:center}
+.exports{display:flex;gap:8px}
+a.btn{text-decoration:none;font-size:13px;padding:6px 12px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="brand"><div class="logo">🛡</div>InvoiceGuard</div>
-    <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>A</kbd> approve · <kbd>R</kbd> reject</div>
+        <div class="right">
+      <div class="exports">
+        <a class="btn" href="/api/export/csv">CSV</a>
+        <a class="btn" href="/api/export/json">JSON</a>
+        <a class="btn" href="/api/export/tally">Tally XML</a>
+      </div>
+      <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>A</kbd> approve · <kbd>R</kbd> reject</div>
+    </div>
   </header>
   <section class="stats" id="stats"></section>
   <div class="main">

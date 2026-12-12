@@ -109,3 +109,12 @@ def all_data(exclude=None):
             "SELECT name, data FROM invoices WHERE name != ?", (exclude or "",)
         ).fetchall()
     return [(r["name"], json.loads(r["data"])) for r in rows]
+
+def exportable():
+    """Approved invoices only: reviewed by a person or passed every check."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT name, decision, data FROM invoices "
+            "WHERE decision IN ('approved', 'auto_approved') ORDER BY id"
+        ).fetchall()
+    return [{"name": r["name"], "decision": r["decision"], "data": json.loads(r["data"])} for r in rows]

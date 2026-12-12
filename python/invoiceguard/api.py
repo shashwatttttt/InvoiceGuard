@@ -7,6 +7,7 @@ from pydantic import BaseModel, ValidationError
 from python.invoiceguard import store
 from python.invoiceguard.pipeline import review
 from python.invoiceguard.schema import Invoice
+from fastapi.responses import FileResponse, Response
 
 app = FastAPI(title="InvoiceGuard")
 WEB = Path(__file__).parent / "web"
@@ -70,3 +71,23 @@ def decide(name: str, body: DecisionBody):
         reasons = combined_reasons(item, body.data)
     store.set_decision(name, body.decision, body.data, reasons)
     return {"ok": True, "reasons": reasons if reasons is not None else item["reasons"]}
+
+from python.invoiceguard import export
+
+@app.get("/api/export/{fmt}")
+def export_invoices(fmt: str, company: str = "Your Company"):
+    items = store.exportable()
+    if fmt == "csv":
+        body, media, ext = export.to_csv(items), "text/csv", "csv"
+    elif fmt == "json":
+        body, media, ext = export.to_json(items), "application/json", "json"
+    elif fmt == "tally":
+        body, _skipped = export.to_tally_xml(items, company)
+        media, ext = "application/xml", "xml"
+    else:
+        raise HTTPException(404, "Unknown export format")
+    return Response(
+        body,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="invoiceguard-{fmt}.{ext}"'},
+    )
