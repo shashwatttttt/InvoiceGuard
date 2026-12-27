@@ -102,6 +102,7 @@ def counts():
         ).fetchall()
     return {r["decision"]: r["n"] for r in rows}
 
+
 def all_data(exclude=None):
     """Every stored invoice as (name, data), for duplicate checks."""
     with connect() as conn:
@@ -109,6 +110,7 @@ def all_data(exclude=None):
             "SELECT name, data FROM invoices WHERE name != ?", (exclude or "",)
         ).fetchall()
     return [(r["name"], json.loads(r["data"])) for r in rows]
+
 
 def exportable():
     """Approved invoices only: reviewed by a person or passed every check."""

@@ -1,13 +1,12 @@
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ValidationError
 
-from python.invoiceguard import store
+from python.invoiceguard import export, store
 from python.invoiceguard.pipeline import review
 from python.invoiceguard.schema import Invoice
-from fastapi.responses import FileResponse, Response
 
 app = FastAPI(title="InvoiceGuard")
 WEB = Path(__file__).parent / "web"
@@ -25,7 +24,7 @@ class RecheckBody(BaseModel):
 
 
 def combined_reasons(item, data):
-    """Keep the injection flag (it needs the document text) and recompute the rest."""
+    """Keep the flags that need the document text or history, and recompute the rest."""
     try:
         invoice = Invoice(**data)
     except ValidationError:
@@ -72,7 +71,6 @@ def decide(name: str, body: DecisionBody):
     store.set_decision(name, body.decision, body.data, reasons)
     return {"ok": True, "reasons": reasons if reasons is not None else item["reasons"]}
 
-from python.invoiceguard import export
 
 @app.get("/api/export/{fmt}")
 def export_invoices(fmt: str, company: str = "Your Company"):
