@@ -97,7 +97,8 @@ def config_from_env(provider=None, model=None, base_url=None, environ=None):
     # A model or URL from the environment belongs to the environment's provider only.
     same = provider == env_provider
     model = model or (environ.get("INVOICEGUARD_MODEL") if same else None) or DEFAULT_MODELS[provider]
-    base_url = base_url or (environ.get("INVOICEGUARD_BASE_URL") if same else None) or DEFAULT_URLS[provider]
+    ollama_url = environ.get("INVOICEGUARD_OLLAMA_URL") if provider == "ollama" else None
+    base_url = base_url or (environ.get("INVOICEGUARD_BASE_URL") if same else None) or ollama_url or DEFAULT_URLS[provider]
     api_key = next((environ[name] for name in KEY_NAMES[provider] if environ.get(name)), "")
 
     local = provider == "ollama"

@@ -1,15 +1,30 @@
 import json
+import os
 import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
-DB_PATH = Path("data/invoiceguard.db")
+# Where the database and uploaded files live. Docker sets this to /data.
+DATA_DIR = Path(os.environ.get("INVOICEGUARD_DATA_DIR", "data"))
+DB_PATH = DATA_DIR / "invoiceguard.db"
 
 
+@contextmanager
 def connect():
+    """Open the database, commit on success and always close it."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def init_db():
@@ -28,7 +43,24 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS jobs (
+                id TEXT PRIMARY KEY,
+                filename TEXT NOT NULL,
+                stored_path TEXT NOT NULL,
+                sha256 TEXT NOT NULL,
+                state TEXT NOT NULL,
+                error TEXT NOT NULL DEFAULT '',
+                invoice_name TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                finished_at TEXT NOT NULL DEFAULT ''
+            )
+            """
+        )
 
+
+# ---------------------------------------------------------------- invoices
 
 def save_result(name, source, result):
     """Store a review result. Invoices that need review wait as 'pending'."""
@@ -120,3 +152,88 @@ def exportable():
             "WHERE decision IN ('approved', 'auto_approved') ORDER BY id"
         ).fetchall()
     return [{"name": r["name"], "decision": r["decision"], "data": json.loads(r["data"])} for r in rows]
+
+
+# -------------------------------------------------------------------- jobs
+
+def create_job(job_id, filename, stored_path, sha256):
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO jobs (id, filename, stored_path, sha256, state, created_at) "
+            "VALUES (?, ?, ?, ?, 'queued', ?)",
+            (job_id, filename, stored_path, sha256, now()),
+        )
+
+
+def get_job(job_id):
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def find_job_by_hash(sha256):
+    """The newest job for the same file that did not fail, so a repeat upload is recognised."""
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM jobs WHERE sha256 = ? AND state != 'failed' "
+            "ORDER BY created_at DESC, rowid DESC LIMIT 1",
+            (sha256,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def next_queued_job():
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM jobs WHERE state = 'queued' ORDER BY created_at, rowid LIMIT 1"
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def claim_job(job_id):
+    """Mark a queued job as processing. False if someone else already took it."""
+    with connect() as conn:
+        cursor = conn.execute(
+            "UPDATE jobs SET state = 'processing' WHERE id = ? AND state = 'queued'", (job_id,)
+        )
+    return cursor.rowcount == 1
+
+
+def finish_job(job_id, state, error="", invoice_name=""):
+    with connect() as conn:
+        conn.execute(
+            "UPDATE jobs SET state = ?, error = ?, invoice_name = ?, finished_at = ? WHERE id = ?",
+            (state, error, invoice_name, now(), job_id),
+        )
+
+
+def requeue_job(job_id):
+    with connect() as conn:
+        cursor = conn.execute(
+            "UPDATE jobs SET state = 'queued', error = '', finished_at = '' "
+            "WHERE id = ? AND state = 'failed'",
+            (job_id,),
+        )
+    return cursor.rowcount == 1
+
+
+def reset_stuck_jobs():
+    """After a crash or restart, jobs left 'processing' go back in the queue."""
+    with connect() as conn:
+        conn.execute("UPDATE jobs SET state = 'queued' WHERE state = 'processing'")
+
+
+def list_jobs(limit=20):
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM jobs ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def job_counts():
+    with connect() as conn:
+        rows = conn.execute("SELECT state, COUNT(*) AS n FROM jobs GROUP BY state").fetchall()
+    result = {"queued": 0, "processing": 0, "done": 0, "failed": 0}
+    result.update({r["state"]: r["n"] for r in rows})
+    return result

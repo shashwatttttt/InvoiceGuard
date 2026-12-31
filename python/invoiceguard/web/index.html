@@ -19,8 +19,9 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:1280px;margin:0 auto;padding:24px}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:16px;flex-wrap:wrap}
 .brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:18px}
+.brand small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#a78bfa);display:grid;place-items:center;color:#fff}
 .hint{color:var(--muted);font-size:12px}
 kbd{background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;margin:0 2px;font:inherit;font-size:11px}
@@ -74,21 +75,27 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .btn:hover{transform:translateY(-1px);filter:brightness(.97)}.btn:active{transform:none}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);background:#1a1d29;color:#fff;padding:11px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);background:#1a1d29;color:#fff;padding:11px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90vw}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{background:none;border:0;color:#a5b4fc;font:inherit;font-weight:600;cursor:pointer}
+.right{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.exports{display:flex;gap:8px;align-items:center}
+a.btn,label.btn{text-decoration:none;font-size:13px;padding:6px 12px;display:inline-block;margin:0}
+#busy{color:var(--accent);font-size:12px;font-weight:600}
+.drop{position:fixed;inset:0;background:rgba(79,70,229,.12);border:3px dashed var(--accent);display:none;place-items:center;font-size:22px;font-weight:700;color:var(--accent);z-index:20;pointer-events:none}
+.drop.show{display:grid}
 @media(max-width:900px){.main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.g5{grid-template-columns:repeat(2,1fr)}.list{max-height:320px}}
-.right{display:flex;gap:18px;align-items:center}
-.exports{display:flex;gap:8px}
-a.btn{text-decoration:none;font-size:13px;padding:6px 12px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><div class="logo">🛡</div>InvoiceGuard</div>
+    <div class="brand"><div class="logo">🛡</div><div>InvoiceGuard<small id="status">&nbsp;</small></div></div>
     <div class="right">
+      <span id="busy"></span>
       <div class="exports">
+        <label class="btn primary" for="file">Upload</label>
+        <input type="file" id="file" hidden multiple accept=".pdf,.png,.jpg,.jpeg">
         <a class="btn" href="/api/export/csv">CSV</a>
         <a class="btn" href="/api/export/json">JSON</a>
         <a class="btn" href="/api/export/tally">Tally XML</a>
@@ -106,6 +113,7 @@ a.btn{text-decoration:none;font-size:13px;padding:6px 12px}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="drop" id="drop">Drop invoices to upload</div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -118,7 +126,7 @@ const getPath = (o, p) => p.split('.').reduce((a, b) => a?.[b], o);
 const setPath = (o, p, v) => { const k = p.split('.'); const last = k.pop(); k.reduce((a, b) => a[b], o)[last] = v; };
 const isInj = r => r.includes('prompt injection');
 
-let items = [], filter = 'pending', query = '', selected = null, current = null, work = null, orig = null;
+let items = [], filter = 'pending', query = '', selected = null, current = null, work = null, orig = null, busy = 0;
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} :
@@ -166,7 +174,7 @@ const field = (label, path, cls = '', type = 'text') => `
 function renderDetail() {
   const d = $('#detail');
   if (!current) {
-    d.innerHTML = '<div class="empty">Select an invoice to review it.</div>';
+    d.innerHTML = '<div class="empty">Select an invoice to review it, or drop a file anywhere to upload one.</div>';
     return;
   }
   const c = current;
@@ -261,6 +269,63 @@ function toast(msg, undoFn) {
   clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 5000);
 }
 
+/* ---------- uploads ---------- */
+const renderBusy = () => { $('#busy').textContent = busy ? `Processing ${busy}…` : ''; };
+
+async function loadStatus() {
+  try {
+    const s = await api('/api/status');
+    $('#status').textContent = `${s.provider} · ${s.model}`;
+  } catch { /* the status line is optional */ }
+}
+
+function track(id, name) {
+  busy++; renderBusy();
+  const finish = () => { busy = Math.max(0, busy - 1); renderBusy(); };
+  const timer = setInterval(async () => {
+    try {
+      const job = await api(`/api/jobs/${enc(id)}`);
+      if (job.state !== 'done' && job.state !== 'failed') return;
+      clearInterval(timer); finish();
+      if (job.state === 'failed') { toast(`${name}: ${job.error}`); return; }
+      items = await api('/api/invoices');
+      const it = items.find(i => i.name === job.invoice_name);
+      if (it) filter = it.decision;
+      renderStats(); renderList();
+      if (it) await select(it.name);
+      toast(`${name}: ${it ? LABEL[it.decision] : 'done'}`);
+    } catch (e) { clearInterval(timer); finish(); toast(e.message); }
+  }, 3000);
+}
+
+async function uploadFiles(files) {
+  for (const file of files) {
+    const body = new FormData();
+    body.append('file', file);
+    try {
+      const r = await fetch('/api/upload', {method: 'POST', body});
+      const job = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(job.detail || r.statusText);
+      if (job.duplicate) { toast(`${file.name}: already uploaded`); continue; }
+      toast(`${file.name}: queued`);
+      track(job.id, file.name);
+    } catch (e) { toast(`${file.name}: ${e.message}`); }
+  }
+}
+
+$('#file').onchange = e => { uploadFiles([...e.target.files]); e.target.value = ''; };
+let dragDepth = 0;
+const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+window.addEventListener('dragenter', e => { if (hasFiles(e)) { dragDepth++; $('#drop').classList.add('show'); } });
+window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('#drop').classList.remove('show'); });
+window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; $('#drop').classList.remove('show');
+  uploadFiles([...e.dataTransfer.files]);
+});
+
+/* ---------- list and keyboard ---------- */
 $('#stats').onclick = e => {
   const card = e.target.closest('.stat'); if (!card) return;
   filter = filter === card.dataset.f ? 'all' : card.dataset.f;
@@ -279,6 +344,7 @@ document.addEventListener('keydown', e => {
 });
 
 (async () => {
+  loadStatus();
   items = await api('/api/invoices');
   renderStats(); renderList();
   const first = visible()[0]; if (first) await select(first.name); else renderDetail();

@@ -1,18 +1,98 @@
+import base64
+import hashlib
+import importlib.util
+import os
+import re
+import secrets
+import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, Response
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, ValidationError
 
 from python.invoiceguard import export, store
+from python.invoiceguard.jobs import JobRunner
+from python.invoiceguard.models import ConfigError, config_from_env, load_env
 from python.invoiceguard.pipeline import review
 from python.invoiceguard.schema import Invoice
 
-app = FastAPI(title="InvoiceGuard")
 WEB = Path(__file__).parent / "web"
 ALLOWED = {"pending", "auto_approved", "approved", "rejected"}
-store.init_db()
 
+
+@asynccontextmanager
+async def lifespan(app):
+    load_env()
+    store.init_db()
+    runner = None
+    if os.environ.get("INVOICEGUARD_WORKER", "on").lower() != "off":
+        runner = JobRunner()
+        runner.start()
+    yield
+    if runner:
+        runner.stop()
+
+
+app = FastAPI(title="InvoiceGuard", lifespan=lifespan)
+
+
+# ------------------------------------------------------------ settings
+
+def max_upload_mb():
+    try:
+        return float(os.environ.get("INVOICEGUARD_MAX_UPLOAD_MB", "15"))
+    except ValueError:
+        return 15.0
+
+
+def uploads_dir():
+    path = store.DATA_DIR / "uploads"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+# ------------------------------------------------- login and size limits
+
+def login_ok(request):
+    user, password = os.environ.get("INVOICEGUARD_USER", ""), os.environ.get("INVOICEGUARD_PASSWORD", "")
+    header = request.headers.get("authorization", "")
+    if not header.lower().startswith("basic "):
+        return False
+    try:
+        given_user, _, given_password = base64.b64decode(header[6:]).decode("utf-8").partition(":")
+    except Exception:
+        return False
+    # Both comparisons always run, and take the same time however much of the guess is right.
+    user_ok = secrets.compare_digest(given_user.encode(), user.encode())
+    password_ok = secrets.compare_digest(given_password.encode(), password.encode())
+    return user_ok and password_ok
+
+
+@app.middleware("http")
+async def guard_requests(request: Request, call_next):
+    login_required = bool(os.environ.get("INVOICEGUARD_USER") and os.environ.get("INVOICEGUARD_PASSWORD"))
+    if login_required and request.url.path != "/health" and not login_ok(request):
+        return Response(
+            "Login required",
+            status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="InvoiceGuard"'},
+        )
+
+    if request.method == "POST" and request.url.path == "/api/upload":
+        # Reject oversized uploads before the body is read. The extra 1 MB is the multipart envelope.
+        limit = int(max_upload_mb() * 1024 * 1024) + 1024 * 1024
+        length = request.headers.get("content-length", "")
+        if not length.isdigit():
+            return JSONResponse({"detail": "A Content-Length header is required"}, status_code=411)
+        if int(length) > limit:
+            return JSONResponse({"detail": f"File is larger than {max_upload_mb():g} MB"}, status_code=413)
+
+    return await call_next(request)
+
+
+# ------------------------------------------------------------ helpers
 
 class DecisionBody(BaseModel):
     decision: str
@@ -40,9 +120,54 @@ def find(name):
     return item
 
 
+def public_job(job):
+    return {k: job[k] for k in ("id", "filename", "state", "error", "invoice_name", "created_at", "finished_at")}
+
+
+def display_name(name):
+    """A safe name to show. It is never used to build a file path."""
+    name = Path((name or "upload").replace("\\", "/")).name
+    name = re.sub(r"[\x00-\x1f\x7f]", "", name).strip()
+    return (name or "upload")[:100]
+
+
+def sniff(data):
+    """Decide the file type from its first bytes, never from the name or the declared type."""
+    if data.startswith(b"%PDF-"):
+        return ".pdf"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    return None
+
+
+# ------------------------------------------------------------- routes
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 @app.get("/")
 def index():
     return FileResponse(WEB / "index.html")
+
+
+@app.get("/api/status")
+def status():
+    try:
+        config = config_from_env()
+        provider, model = config.provider, config.model
+    except ConfigError as error:
+        provider, model = "not configured", str(error)
+    return {
+        "provider": provider,
+        "model": model,
+        "ocr": importlib.util.find_spec("rapidocr_onnxruntime") is not None,
+        "jobs": store.job_counts(),
+        "max_upload_mb": max_upload_mb(),
+    }
 
 
 @app.get("/api/invoices")
@@ -70,6 +195,50 @@ def decide(name: str, body: DecisionBody):
         reasons = combined_reasons(item, body.data)
     store.set_decision(name, body.decision, body.data, reasons)
     return {"ok": True, "reasons": reasons if reasons is not None else item["reasons"]}
+
+
+@app.post("/api/upload", status_code=202)
+async def upload(file: UploadFile = File(...)):
+    limit = int(max_upload_mb() * 1024 * 1024)
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"File is larger than {max_upload_mb():g} MB")
+    extension = sniff(data)
+    if extension is None:
+        raise HTTPException(415, "Only PDF, PNG and JPEG files are accepted")
+
+    digest = hashlib.sha256(data).hexdigest()
+    existing = store.find_job_by_hash(digest)
+    if existing:
+        return JSONResponse({**public_job(existing), "duplicate": True}, status_code=200)
+
+    job_id = uuid.uuid4().hex
+    path = uploads_dir() / f"{job_id}{extension}"  # the stored name is ours, not the client's
+    path.write_bytes(data)
+    store.create_job(job_id, display_name(file.filename), str(path), digest)
+    return {**public_job(store.get_job(job_id)), "duplicate": False}
+
+
+@app.get("/api/jobs")
+def jobs():
+    return [public_job(j) for j in store.list_jobs()]
+
+
+@app.get("/api/jobs/{job_id}")
+def job(job_id: str):
+    found = store.get_job(job_id)
+    if found is None:
+        raise HTTPException(404, "Job not found")
+    return public_job(found)
+
+
+@app.post("/api/jobs/{job_id}/retry")
+def retry(job_id: str):
+    if store.get_job(job_id) is None:
+        raise HTTPException(404, "Job not found")
+    if not store.requeue_job(job_id):
+        raise HTTPException(409, "Only failed jobs can be retried")
+    return public_job(store.get_job(job_id))
 
 
 @app.get("/api/export/{fmt}")

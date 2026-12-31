@@ -1,0 +1,34 @@
+name: invoiceguard
+
+services:
+  invoiceguard:
+    build: .
+    ports:
+      # Reachable from this computer only. Change 127.0.0.1 only if you set a login (see .env.example).
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      INVOICEGUARD_DATA_DIR: /data
+      # Ollama running on your own computer. Put INVOICEGUARD_OLLAMA_URL=http://ollama:11434 in .env
+      # to use the bundled container below instead.
+      INVOICEGUARD_OLLAMA_URL: ${INVOICEGUARD_OLLAMA_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - invoiceguard-data:/data
+    restart: unless-stopped
+
+  # Optional: a local model inside Docker. Start with:  docker compose --profile local-model up
+  # Then download the model once:  docker compose exec ollama ollama pull qwen2.5vl:7b
+  ollama:
+    image: ollama/ollama
+    profiles: ["local-model"]
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  invoiceguard-data:
+  ollama-models:

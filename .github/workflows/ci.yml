@@ -29,7 +29,7 @@ jobs:
         run: cargo test
 
       - name: Install Python dependencies
-        run: pip install maturin pytest pydantic pymupdf httpx numpy pillow opencv-python-headless
+        run: pip install maturin pytest pydantic pymupdf httpx numpy pillow opencv-python-headless fastapi python-multipart
 
       - name: Build the Rust module
         run: |
@@ -38,3 +38,25 @@ jobs:
 
       - name: Python tests
         run: python -m pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t invoiceguard:ci .
+
+      - name: Start it and check the health endpoint
+        run: |
+          docker run -d --name ig -p 8000:8000 invoiceguard:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              echo
+              echo "healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ig
+          exit 1
