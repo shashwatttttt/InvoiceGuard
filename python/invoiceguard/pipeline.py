@@ -27,7 +27,7 @@ def review(invoice: Invoice, document_text: str | None = None, known: list | Non
         if not is_valid_gstin(gstin):
             reasons.append(f"{party} GSTIN failed validation: {gstin}")
 
-    items = [(i.quantity, i.rate, i.tax_rate, i.amount) for i in invoice.line_items]
+    items = [(i.quantity, i.rate, i.tax_rate, i.amount, i.discount) for i in invoice.line_items]
     same_state = invoice.supplier.gstin[:2] == invoice.buyer.gstin[:2]
     reasons += check_tax_math(
         items,
@@ -37,6 +37,8 @@ def review(invoice: Invoice, document_text: str | None = None, known: list | Non
         invoice.igst,
         invoice.total,
         same_state,
+        invoice.cess,
+        invoice.round_off,
     )
 
     reasons += sanity_reasons(invoice)

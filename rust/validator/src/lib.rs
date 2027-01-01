@@ -48,6 +48,8 @@ pub struct LineItem {
     pub rate: f64,
     pub tax_rate: f64,
     pub amount: f64,
+    /// Discount on the line, already deducted from `amount`.
+    pub discount: f64,
 }
 
 pub struct Totals {
@@ -56,6 +58,10 @@ pub struct Totals {
     pub sgst: f64,
     pub igst: f64,
     pub total: f64,
+    /// Compensation cess, if charged.
+    pub cess: f64,
+    /// Rounding adjustment added to (or subtracted from) the invoice total.
+    pub round_off: f64,
 }
 
 fn close(a: f64, b: f64, tolerance: f64) -> bool {
@@ -67,14 +73,23 @@ pub fn check_tax_math(items: &[LineItem], totals: &Totals, same_state: bool) -> 
     let mut problems = Vec::new();
 
     for (i, item) in items.iter().enumerate() {
-        let expected = item.quantity * item.rate;
+        let expected = item.quantity * item.rate - item.discount;
         if !close(expected, item.amount, TOLERANCE) {
-            problems.push(format!(
-                "line {}: quantity x rate is {:.2} but the amount is {:.2}",
-                i + 1,
-                expected,
-                item.amount
-            ));
+            if item.discount.abs() <= TOLERANCE {
+                problems.push(format!(
+                    "line {}: quantity x rate is {:.2} but the amount is {:.2}",
+                    i + 1,
+                    expected,
+                    item.amount
+                ));
+            } else {
+                problems.push(format!(
+                    "line {}: quantity x rate minus discount is {:.2} but the amount is {:.2}",
+                    i + 1,
+                    expected,
+                    item.amount
+                ));
+            }
         }
     }
 
@@ -120,7 +135,8 @@ pub fn check_tax_math(items: &[LineItem], totals: &Totals, same_state: bool) -> 
         }
     }
 
-    let expected_total = totals.taxable_value + totals.cgst + totals.sgst + totals.igst;
+    let expected_total =
+        totals.taxable_value + totals.cgst + totals.sgst + totals.igst + totals.cess + totals.round_off;
     if !close(totals.total, expected_total, TAX_TOLERANCE) {
         problems.push(format!(
             "total {:.2} does not match taxable value plus taxes {:.2}",
@@ -141,22 +157,27 @@ fn py_is_valid_gstin(gstin: &str) -> bool {
 
 #[pyfunction]
 #[pyo3(name = "check_tax_math")]
+#[pyo3(signature = (items, taxable_value, cgst, sgst, igst, total, same_state, cess=0.0, round_off=0.0))]
+#[allow(clippy::too_many_arguments)]
 fn py_check_tax_math(
-    items: Vec<(f64, f64, f64, f64)>, // (quantity, rate, tax_rate, amount)
+    items: Vec<(f64, f64, f64, f64, f64)>, // (quantity, rate, tax_rate, amount, discount)
     taxable_value: f64,
     cgst: f64,
     sgst: f64,
     igst: f64,
     total: f64,
     same_state: bool,
+    cess: f64,
+    round_off: f64,
 ) -> Vec<String> {
     let items: Vec<LineItem> = items
         .into_iter()
-        .map(|(quantity, rate, tax_rate, amount)| LineItem {
+        .map(|(quantity, rate, tax_rate, amount, discount)| LineItem {
             quantity,
             rate,
             tax_rate,
             amount,
+            discount,
         })
         .collect();
     let totals = Totals {
@@ -165,6 +186,8 @@ fn py_check_tax_math(
         sgst,
         igst,
         total,
+        cess,
+        round_off,
     };
     check_tax_math(&items, &totals, same_state)
 }
@@ -211,61 +234,51 @@ mod tests {
                 rate: 100.0,
                 tax_rate: 18.0,
                 amount: 200.0,
+                discount: 0.0,
             },
             LineItem {
                 quantity: 1.0,
                 rate: 50.0,
                 tax_rate: 5.0,
                 amount: 50.0,
+                discount: 0.0,
             },
         ]
     }
 
+    fn totals(taxable: f64, cgst: f64, sgst: f64, igst: f64, total: f64) -> Totals {
+        Totals {
+            taxable_value: taxable,
+            cgst,
+            sgst,
+            igst,
+            total,
+            cess: 0.0,
+            round_off: 0.0,
+        }
+    }
+
     #[test]
     fn accepts_consistent_same_state_invoice() {
-        let totals = Totals {
-            taxable_value: 250.0,
-            cgst: 19.25,
-            sgst: 19.25,
-            igst: 0.0,
-            total: 288.5,
-        };
+        let totals = totals(250.0, 19.25, 19.25, 0.0, 288.5);
         assert!(check_tax_math(&sample_items(), &totals, true).is_empty());
     }
 
     #[test]
     fn accepts_consistent_inter_state_invoice() {
-        let totals = Totals {
-            taxable_value: 250.0,
-            cgst: 0.0,
-            sgst: 0.0,
-            igst: 38.5,
-            total: 288.5,
-        };
+        let totals = totals(250.0, 0.0, 0.0, 38.5, 288.5);
         assert!(check_tax_math(&sample_items(), &totals, false).is_empty());
     }
 
     #[test]
     fn catches_a_wrong_total() {
-        let totals = Totals {
-            taxable_value: 250.0,
-            cgst: 19.25,
-            sgst: 19.25,
-            igst: 0.0,
-            total: 298.5,
-        };
+        let totals = totals(250.0, 19.25, 19.25, 0.0, 298.5);
         assert!(!check_tax_math(&sample_items(), &totals, true).is_empty());
     }
 
     #[test]
     fn catches_igst_on_a_same_state_invoice() {
-        let totals = Totals {
-            taxable_value: 250.0,
-            cgst: 0.0,
-            sgst: 0.0,
-            igst: 38.5,
-            total: 288.5,
-        };
+        let totals = totals(250.0, 0.0, 0.0, 38.5, 288.5);
         assert!(!check_tax_math(&sample_items(), &totals, true).is_empty());
     }
 
@@ -273,13 +286,55 @@ mod tests {
     fn catches_a_bad_line_item() {
         let mut items = sample_items();
         items[0].amount = 210.0;
-        let totals = Totals {
-            taxable_value: 260.0,
-            cgst: 19.25,
-            sgst: 19.25,
-            igst: 0.0,
-            total: 298.5,
-        };
+        let totals = totals(260.0, 19.25, 19.25, 0.0, 298.5);
         assert!(!check_tax_math(&items, &totals, true).is_empty());
+    }
+
+    #[test]
+    fn accepts_a_round_off_adjustment() {
+        let mut totals = totals(250.0, 19.25, 19.25, 0.0, 288.47);
+        totals.round_off = -0.03;
+        assert!(check_tax_math(&sample_items(), &totals, true).is_empty());
+        totals.total = 288.5; // unaccounted difference is still caught
+        assert!(!check_tax_math(&sample_items(), &totals, true).is_empty());
+    }
+
+    #[test]
+    fn accepts_a_line_discount() {
+        let items = vec![LineItem {
+            quantity: 2.0,
+            rate: 100.0,
+            tax_rate: 18.0,
+            amount: 180.0,
+            discount: 20.0,
+        }];
+        let totals = Totals {
+            taxable_value: 180.0,
+            cgst: 16.2,
+            sgst: 16.2,
+            igst: 0.0,
+            total: 212.4,
+            cess: 0.0,
+            round_off: 0.0,
+        };
+        assert!(check_tax_math(&items, &totals, true).is_empty());
+
+        let wrong = vec![LineItem {
+            quantity: 2.0,
+            rate: 100.0,
+            tax_rate: 18.0,
+            amount: 200.0,
+            discount: 20.0,
+        }];
+        assert!(!check_tax_math(&wrong, &totals, true).is_empty());
+    }
+
+    #[test]
+    fn accepts_cess_in_the_total() {
+        let mut totals = totals(250.0, 19.25, 19.25, 0.0, 300.5);
+        totals.cess = 12.0;
+        assert!(check_tax_math(&sample_items(), &totals, true).is_empty());
+        totals.total = 288.5; // cess omitted from total is caught
+        assert!(!check_tax_math(&sample_items(), &totals, true).is_empty());
     }
 }

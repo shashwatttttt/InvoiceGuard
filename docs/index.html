@@ -298,7 +298,7 @@ footer.site{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--mut
     <div class="stat"><b>98.1%</b><span>field accuracy on the 30-invoice synthetic benchmark</span></div>
     <div class="stat"><b>7 / 7</b><span>model GSTIN mistakes caught by the Rust validator, 0 false alarms</span></div>
     <div class="stat"><b>24 / 30</b><span>invoices auto-approved, every one of them fully correct</span></div>
-    <div class="stat"><b>89</b><span>automated tests passing across Python, Rust and the API</span></div>
+    <div class="stat"><b>99</b><span>automated tests passing across Python, Rust and the API</span></div>
   </div>
 </div>
 
@@ -343,7 +343,7 @@ footer.site{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--mut
       <div class="card">
         <div class="icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.6V12c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V5.6L12 3z"/><path d="M8.6 12.2l2.3 2.3 4.5-4.8"/></svg></div>
         <h3>Rust validation core</h3>
-        <p>GSTIN structure and mod-36 checksum, line-item arithmetic, CGST/SGST versus IGST by state, and totals. Compiled, tested, and never left to model judgement.</p>
+        <p>GSTIN structure and mod-36 checksum, line-item arithmetic including discounts, CGST/SGST versus IGST by state, cess, round-off and totals. Compiled, tested, and never left to model judgement.</p>
       </div>
       <div class="card">
         <div class="icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg></div>
@@ -528,7 +528,7 @@ footer.site{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--mut
           <li>Multi-page PDFs and multi-invoice files</li>
           <li>Real (consented) invoice benchmark</li>
           <li>Accounts, teams and audit log</li>
-          <li>Round-off, discounts, cess, credit notes</li>
+          <li>Credit/debit notes and non-GST lines</li>
           <li>Hosted cloud tier and billing</li>
         </ul>
       </div>

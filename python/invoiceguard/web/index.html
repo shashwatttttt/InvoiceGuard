@@ -217,12 +217,13 @@ function renderDetail() {
     <div class="grid g5">
       ${field('Taxable value', 'taxable_value', '', 'number')}${field('CGST', 'cgst', '', 'number')}
       ${field('SGST', 'sgst', '', 'number')}${field('IGST', 'igst', '', 'number')}
+      ${field('Cess', 'cess', '', 'number')}${field('Round off', 'round_off', '', 'number')}
       ${field('Total', 'total', '', 'number')}
     </div>
     <div class="sec">Line items</div>
-    <table><tr><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Tax</th><th class="n">Amount</th></tr>
+    <table><tr><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Disc.</th><th class="n">Tax</th><th class="n">Amount</th></tr>
       ${c.data.line_items.map(i => `<tr><td>${esc(i.description)}</td><td class="n">${esc(i.quantity)}</td>
-        <td class="n">${money(i.rate)}</td><td class="n">${esc(i.tax_rate)}%</td><td class="n">${money(i.amount)}</td></tr>`).join('')}
+        <td class="n">${money(i.rate)}</td><td class="n">${money(i.discount || 0)}</td><td class="n">${esc(i.tax_rate)}%</td><td class="n">${money(i.amount)}</td></tr>`).join('')}
     </table>
     <div class="actions">
       <button class="btn" id="recheck">Re-check</button>
@@ -242,7 +243,10 @@ async function select(name) {
   selected = name;
   current = await api(`/api/invoices/${enc(name)}`);
   orig = JSON.parse(JSON.stringify(current.data));
-  work = JSON.parse(JSON.stringify(current.data));
+  // Older stored invoices may not have the optional charges yet.
+  orig.cess = orig.cess || 0; orig.round_off = orig.round_off || 0;
+  orig.line_items.forEach(i => { i.discount = i.discount || 0; });
+  work = JSON.parse(JSON.stringify(orig));
   renderList(); renderDetail();
   document.querySelector('.row.sel')?.scrollIntoView({block:'nearest'});
 }

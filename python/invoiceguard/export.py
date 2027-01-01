@@ -7,11 +7,15 @@ import xml.etree.ElementTree as ET
 from python.invoiceguard.checks import parse_date
 
 # These must match ledger names that already exist in your Tally company.
-LEDGERS = {"purchase": "Purchases", "cgst": "Input CGST", "sgst": "Input SGST", "igst": "Input IGST"}
+LEDGERS = {
+    "purchase": "Purchases", "cgst": "Input CGST", "sgst": "Input SGST",
+    "igst": "Input IGST", "cess": "Input Cess", "round_off": "Round Off",
+}
 
 CSV_COLUMNS = [
     "name", "invoice_number", "invoice_date", "supplier", "supplier_gstin",
-    "buyer", "buyer_gstin", "taxable_value", "cgst", "sgst", "igst", "total", "decision",
+    "buyer", "buyer_gstin", "taxable_value", "cgst", "sgst", "igst", "cess",
+    "round_off", "total", "decision",
 ]
 
 
@@ -37,7 +41,9 @@ def to_csv(items):
             it["name"], d["invoice_number"], d["invoice_date"],
             d["supplier"]["name"], d["supplier"]["gstin"],
             d["buyer"]["name"], d["buyer"]["gstin"],
-            d["taxable_value"], d["cgst"], d["sgst"], d["igst"], d["total"], it["decision"],
+            d["taxable_value"], d["cgst"], d["sgst"], d["igst"],
+            d.get("cess", 0.0), d.get("round_off", 0.0),
+            d["total"], it["decision"],
         ]
         writer.writerow([safe_cell(v) for v in row])
     return buffer.getvalue()
@@ -85,8 +91,11 @@ def to_tally_xml(items, company="Your Company", ledgers=LEDGERS):
         ET.SubElement(voucher, "PARTYLEDGERNAME").text = clean(d["supplier"]["name"])
         ET.SubElement(voucher, "NARRATION").text = clean(f"Supplier GSTIN {d['supplier']['gstin']}")
 
-        parts = [("purchase", d["taxable_value"]), ("cgst", d["cgst"]),
-                 ("sgst", d["sgst"]), ("igst", d["igst"])]
+        parts = [
+            ("purchase", d["taxable_value"]), ("cgst", d["cgst"]),
+            ("sgst", d["sgst"]), ("igst", d["igst"]),
+            ("cess", d.get("cess", 0.0)), ("round_off", d.get("round_off", 0.0)),
+        ]
         parts = [(key, round(amount, 2)) for key, amount in parts if abs(amount) >= 0.005]
         party_amount = round(sum(amount for _, amount in parts), 2)
 

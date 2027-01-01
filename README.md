@@ -47,7 +47,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - Strict schema validation of every model response (Pydantic), with one safe retry when the reply is unusable
 - Model adapter: Ollama (default, offline), Claude API and any OpenAI-compatible server, with retries and safe failure handling
 - GSTIN structure and mod-36 checksum validation in Rust, callable from Python
-- Tax-math validation in Rust: line amounts, taxable value, CGST/SGST versus IGST by state, and totals
+- Tax-math validation in Rust: line amounts, line discounts, taxable value, CGST/SGST versus IGST by state, cess, round-off and totals
 - Prompt-injection guard (Rust) that scans PDF text layers and OCR text, including faint low-contrast text
 - OCR for scans, photos and image-only PDFs (RapidOCR, fully offline)
 - Review step: any failed check marks the invoice `needs_review` with the reasons, otherwise `approved`
@@ -55,6 +55,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - REST API: `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
 - Side-by-side original document viewer: uploaded PDFs and images are shown next to the extracted fields for verification
 - Background job queue, content-based upload validation, size limits, upload deduplication
+- Real-invoice totals: line discounts, cess and round-off are extracted, validated and included in CSV/Tally exports
 - Duplicate invoice detection and sanity checks (dates, zero or negative values, same buyer and supplier)
 - Export to CSV, JSON and Tally purchase-voucher XML (approved invoices only, CSV formula injection neutralised)
 - REST API with interactive docs at `/docs`, optional HTTP Basic login, single-worker Dockerfile and Docker Compose deployment
@@ -67,7 +68,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - Multi-page PDFs and multiple invoices per file
 - Per-user accounts, roles and audit log
 - Real-world (consented, redacted) invoice benchmark
-- Schema support for round-off, discounts, cess and credit/debit notes
+- Credit/debit notes and non-GST/exempt line handling
 - Field-level confidence scores
 - Live GSTIN verification and e-invoice QR checks
 - Hosted cloud tier, billing and usage limits

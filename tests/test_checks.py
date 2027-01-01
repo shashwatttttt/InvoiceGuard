@@ -44,6 +44,16 @@ def test_negative_line_value_is_flagged():
     assert sanity_reasons(invoice, today=TODAY)
 
 
+def test_negative_discount_is_flagged():
+    invoice = make(lambda d: d["line_items"][0].update(discount=-5))
+    assert any("negative discount" in r for r in sanity_reasons(invoice, today=TODAY))
+
+
+def test_negative_cess_is_flagged():
+    invoice = make(lambda d: d.update(cess=-10))
+    assert any("cess is negative" in r for r in sanity_reasons(invoice, today=TODAY))
+
+
 def test_duplicate_with_same_number_is_found():
     assert duplicate_reasons(make(), [("old", CLEAN)])
 

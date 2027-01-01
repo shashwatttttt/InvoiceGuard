@@ -32,6 +32,27 @@ def test_tally_entries_balance_to_zero():
     assert skipped == []
 
 
+def test_tally_balances_with_cess_and_round_off():
+    def with_extras(d):
+        d["cess"] = 5.0
+        d["round_off"] = -0.05
+        d["total"] = round(d["taxable_value"] + d["cgst"] + d["sgst"] + d["igst"] + 5.0 - 0.05, 2)
+
+    xml, skipped = to_tally_xml([item(with_extras)])
+    root = ET.fromstring(xml)
+    amounts = [float(a.text) for a in root.iter("AMOUNT")]
+    ledgers = [e.text for e in root.iter("LEDGERNAME")]
+    assert abs(sum(amounts)) < 0.005
+    assert "Input Cess" in ledgers and "Round Off" in ledgers
+    assert skipped == []
+
+
+def test_csv_includes_cess_and_round_off_columns():
+    out = to_csv([item(lambda d: d.update(cess=5.0, round_off=-0.05))])
+    header = out.splitlines()[0].split(",")
+    assert "cess" in header and "round_off" in header
+
+
 def test_tally_xml_escapes_untrusted_text():
     xml, _ = to_tally_xml([item(lambda d: d["supplier"].update(name="A & B <x>"))])
     names = [e.text for e in ET.fromstring(xml).iter("PARTYLEDGERNAME")]

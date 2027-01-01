@@ -34,6 +34,11 @@ def sanity_reasons(invoice, today=None):
     for n, item in enumerate(invoice.line_items, 1):
         if item.quantity <= 0 or item.rate < 0 or item.amount < 0:
             reasons.append(f"line {n} has a zero or negative value")
+        if item.discount < 0:
+            reasons.append(f"line {n} has a negative discount")
+
+    if invoice.cess < 0:
+        reasons.append("cess is negative")
 
     if invoice.total <= 0:
         reasons.append("invoice total is zero or negative")

@@ -14,6 +14,8 @@ class LineItem(BaseModel):
     rate: float
     tax_rate: float
     amount: float
+    # Discount given on the line. The amount is the net figure after discount.
+    discount: float = 0.0
 
 
 class Invoice(BaseModel):
@@ -27,3 +29,6 @@ class Invoice(BaseModel):
     sgst: float
     igst: float
     total: float
+    # Optional charges on real invoices. Default to zero so older data stays valid.
+    cess: float = 0.0
+    round_off: float = 0.0
