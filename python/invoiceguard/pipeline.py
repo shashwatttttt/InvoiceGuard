@@ -8,6 +8,7 @@ from python.invoiceguard.ocr import OcrUnavailable, ocr_text, ocr_variants
 from python.invoiceguard.schema import Invoice
 
 MIN_TEXT_LAYER = 20  # a PDF with less text than this is treated as a scan and read with OCR
+MAX_PDF_PAGES = 8  # extra pages are ignored so a long terms document cannot run up model calls
 
 
 def injection_rules(text, text_source="text_layer"):
@@ -72,6 +73,21 @@ def render_first_page(path: Path, out: Path) -> None:
     pymupdf.open(path)[0].get_pixmap(matrix=pymupdf.Matrix(2, 2)).save(out)
 
 
+def render_pages(path: Path, out_dir: Path, limit: int = MAX_PDF_PAGES) -> list[Path]:
+    """Render the pages of a PDF to PNG files, up to `limit` pages."""
+    import pymupdf
+
+    doc = pymupdf.open(path)
+    pages = []
+    for number, page in enumerate(doc, 1):
+        if number > limit:
+            break
+        out = Path(out_dir) / f"page-{number}.png"
+        page.get_pixmap(matrix=pymupdf.Matrix(2, 2)).save(out)
+        pages.append(out)
+    return pages
+
+
 def read_document(path, engine=None):
     """Text for the injection guard, as (text, source).
 
@@ -86,30 +102,29 @@ def read_document(path, engine=None):
             if len(text.strip()) >= MIN_TEXT_LAYER:
                 return text, "text_layer"
             with tempfile.TemporaryDirectory() as tmp:
-                page = Path(tmp) / "page.png"
-                render_first_page(path, page)
-                return ocr_text(page, engine=engine), "ocr"
+                pages = render_pages(path, Path(tmp))
+                return "\n".join(ocr_text(page, engine=engine) for page in pages), "ocr"
         return ocr_text(path, engine=engine), "ocr"
     except OcrUnavailable:
         return None, None
 
 
+from python.invoiceguard.extract import extract_invoice
+from python.invoiceguard.merge import merge_pages
+from python.invoiceguard.pipeline import read_document, render_pages, review
+
 if __name__ == "__main__":
     import sys
 
-    from python.invoiceguard.extract import extract_invoice
-
     path = Path(sys.argv[1])
     text, source = read_document(path)
-    image = path
+    with tempfile.TemporaryDirectory() as tmp:
+        images = [path]
+        if path.suffix.lower() == ".pdf":
+            images = render_pages(path, Path(tmp))
+        invoice = merge_pages([extract_invoice(image) for image in images])
 
-    if path.suffix.lower() == ".pdf":
-        tmp = Path("evals/tmp")
-        tmp.mkdir(parents=True, exist_ok=True)
-        image = tmp / f"{path.stem}.png"
-        render_first_page(path, image)
-
-    result = review(extract_invoice(image), text, text_source=source or "text_layer")
+    result = review(invoice, text, text_source=source or "text_layer")
     print(result["status"], "| injection scan:", result["injection_scan"])
     if result["injection_scan"] == "not_run":
         print(" (OCR is not installed, so this image was not scanned: pip install rapidocr-onnxruntime)")

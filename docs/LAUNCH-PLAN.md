@@ -1,7 +1,7 @@
 # InvoiceGuard — Launch Plan and Product Blueprint
 
 **Prepared:** January 2027
-**Current state:** working, self-hosted pre-launch product (102 tests, Docker, dashboard with original-document viewer, API, Rust validation with discounts/cess/round-off, audit trail, OCR, exports, benchmark)
+**Current state:** working, self-hosted pre-launch product (108 tests, Docker, dashboard with original-document viewer, API, Rust validation with discounts/cess/round-off, audit trail, multi-page PDFs, OCR, exports, benchmark)
 **Goal:** turn it into a tool small businesses and accountants can actually use, and a realistic side-income / indie product.
 
 ---
@@ -60,7 +60,7 @@ You can do both, but the landing page and outreach should lead with **one**. The
 ### P0 — must finish before charging a small business (4–6 weeks part-time)
 1. ~~**Original document viewer** beside extracted fields~~ — **done** (`GET /api/invoices/{name}/original`, shown beside the form).
 2. **Real-world benchmark:** collect 50–100 genuine invoices with consent and redaction (your own, friends' businesses, a CA contact; never commit real ones). Measure per-field accuracy and routing accuracy. Publish honest numbers. Fix the schema gaps it exposes.
-3. **Schema extensions:** ~~round-off, discount, cess~~ **done** (extracted, validated in Rust, editable in the dashboard, included in CSV/Tally exports). Still needed: credit/debit notes, non-GST/exempt lines, multi-page PDFs, multiple invoices per file. Treat optional fields as optional checks so valid invoices are not falsely flagged.
+3. **Schema extensions:** ~~round-off, discount, cess~~ **done** (extracted, validated in Rust, editable in the dashboard, included in CSV/Tally exports). ~~Multi-page PDFs~~ **done** (up to 8 pages, extracted per page and merged; `merge.py`). Still needed: credit/debit notes, non-GST/exempt lines, multiple invoices per file. Treat optional fields as optional checks so valid invoices are not falsely flagged.
 4. **Reviewer UX polish:** show original alongside, inline validation messages on edited fields, bulk approve for clean invoices, save supplier defaults, mobile-friendly.
 5. **Accounts + roles:** email login with magic link or Google, one organisation per customer, reviewer/owner roles. ~~Audit log~~ **done** (uploads, automatic flags and human decisions are recorded with actor and time). Replace the shared Basic login for the cloud tier.
 6. **Hosted cloud path:** deploy on a small VPS or PaaS (Hetzner/Fly.io/Render/Railway) with Postgres + object storage (S3/R2) + a proper job runner (Redis + RQ/Celery or a Postgres queue). Use Claude/Gemini Flash-class API models for speed. Keep SQLite for self-host.
@@ -222,7 +222,7 @@ It compounds slowly; the biggest lever is you doing 30–60 minutes of distribut
 2. Collect 20 real invoices from your own network and run them; write down every failure mode in a spreadsheet. This alone will tell you more than a month of coding.
 3. Add a waitlist link (Tally form or similar) to the showcase page and GitHub README.
 4. Book 3 conversations with accountants or small business owners (not friends who will be nice).
-5. Start the document viewer + multi-page support only after you have looked at the real failure modes from step 2.
+5. Credit/debit notes and multiple-invoices-per-file support come after you have looked at the real failure modes from step 2.
 6. Decide the hosted model provider and budget (~$20–50/month max for beta) and pick one deploy target (Hetzner VPS with Docker Compose is the cheapest simple path).
 
 ---

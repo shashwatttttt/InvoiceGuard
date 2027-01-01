@@ -44,6 +44,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 **Implemented**
 
 - Extraction from PDFs, scanned pages and phone-style photos into structured JSON
+- Multi-page PDFs: the first 8 pages are extracted individually and merged (line items combined; totals matched against the merged items, mismatches go to review)
 - Strict schema validation of every model response (Pydantic), with one safe retry when the reply is unusable
 - Model adapter: Ollama (default, offline), Claude API and any OpenAI-compatible server, with retries and safe failure handling
 - GSTIN structure and mod-36 checksum validation in Rust, callable from Python
@@ -66,7 +67,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 
 **Planned**
 
-- Multi-page PDFs and multiple invoices per file
+- Multiple invoices in one file
 - Per-user accounts and roles (an audit trail already exists)
 - Real-world (consented, redacted) invoice benchmark
 - Credit/debit notes and non-GST/exempt line handling
@@ -104,6 +105,7 @@ invoiceguard/
     pipeline.py          # review step, document reading, injection scan
     checks.py            # duplicate detection and sanity checks
     ocr.py               # offline OCR for scans and photos
+    merge.py             # merges per-page extractions of multi-page PDFs
     store.py             # SQLite storage for invoices and jobs
     jobs.py              # background job worker
     export.py            # CSV, JSON and Tally XML export
@@ -279,7 +281,7 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - Rule-based checks only catch errors a rule can detect. A wrong buyer name or invoice number that is internally consistent would pass the numeric checks.
 - The injection guard reads only the PDF text layer or OCR output. Hidden text that OCR misses, or clever rewordings, can get past it; it is a first line of defence, not a complete one.
 - The attack set is 12 invoices against one small local model, so it shows the risk is real, not how often it happens.
-- The pipeline currently handles single-page invoices with one invoice per file.
+- PDFs are read up to the first 8 pages and assumed to contain one invoice; pages beyond 8 and multiple invoices in one file are not handled, and multi-page totals are combined heuristically before the normal validator checks them.
 - There is one shared login for the dashboard and API, with no per-user accounts or audit trail.
 - The upload queue is a single worker backed by SQLite, suitable for one self-hosted instance, not a multi-tenant cloud service.
 
@@ -298,7 +300,8 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - [x] Duplicate invoice detection
 - [x] Support for more models
 - [x] Side-by-side original document viewer
-- [ ] Multi-page PDFs and multiple invoices per file
+- [x] Multi-page PDFs (up to 8 pages)
+- [ ] Multiple invoices in one file
 - [ ] Real-world invoice benchmark
 - [x] Audit trail for uploads and decisions
 - [ ] Per-user accounts and roles

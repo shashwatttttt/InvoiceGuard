@@ -10,8 +10,9 @@ from pathlib import Path
 
 from python.invoiceguard import store
 from python.invoiceguard.extract import extract_invoice
+from python.invoiceguard.merge import merge_pages
 from python.invoiceguard.models import BadModelOutput, ConfigError, ModelUnavailable
-from python.invoiceguard.pipeline import read_document, render_first_page, review
+from python.invoiceguard.pipeline import read_document, render_pages, review
 
 log = logging.getLogger("invoiceguard.jobs")
 
@@ -22,11 +23,10 @@ def process_job(job):
     text, source = read_document(path)  # text layer for PDFs, OCR for images
 
     with tempfile.TemporaryDirectory() as tmp:
-        image = path
+        images = [path]
         if path.suffix.lower() == ".pdf":
-            image = Path(tmp) / "page.png"
-            render_first_page(path, image)
-        invoice = extract_invoice(image)
+            images = render_pages(path, Path(tmp))
+        invoice = merge_pages([extract_invoice(image) for image in images])
 
     name = f"upload-{job['id'][:8]}"
     result = review(invoice, text, known=store.all_data(exclude=name), text_source=source or "text_layer")

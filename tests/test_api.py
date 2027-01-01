@@ -238,6 +238,42 @@ def test_audit_can_be_limited_and_filtered(client):
     assert len(rows) == 2 and all(r["invoice_name"] == "inv-a" for r in rows)
 
 
+# ---- multi-page PDFs ----
+
+PARTY_BLANK = {"name": "", "address": "", "state": "", "gstin": ""}
+
+
+def test_a_multi_page_pdf_is_extracted_page_by_page_and_merged(client, monkeypatch):
+    page1 = {
+        "invoice_number": "INV-260", "invoice_date": "2026-03-04",
+        "supplier": {"name": "Acme Traders", "address": "1 Road", "state": "Maharashtra", "gstin": "27AABCS1429B1ZU"},
+        "buyer": {"name": "Beta Retail", "address": "2 Lane", "state": "Karnataka", "gstin": "29AABCS1429B1ZQ"},
+        "line_items": [{"description": "Widget", "quantity": 1, "rate": 100, "tax_rate": 18, "amount": 100}],
+        "taxable_value": 0, "cgst": 0, "sgst": 0, "igst": 0, "total": 0,
+    }
+    page2 = {
+        "invoice_number": "", "invoice_date": "", "supplier": PARTY_BLANK, "buyer": PARTY_BLANK,
+        "line_items": [{"description": "Gadget", "quantity": 1, "rate": 50, "tax_rate": 18, "amount": 50}],
+        "taxable_value": 150, "cgst": 0, "sgst": 0, "igst": 27, "total": 177,
+    }
+    monkeypatch.setattr(jobs, "read_document", lambda path: ("harmless text", "text_layer"))
+    monkeypatch.setattr(jobs, "render_pages", lambda src, out: [out / "page-1.png", out / "page-2.png"])
+    monkeypatch.setattr(
+        jobs, "extract_invoice",
+        lambda image: Invoice(**page1) if image.name == "page-1.png" else Invoice(**page2),
+    )
+
+    upload(client, b"%PDF-1.7\n" + b"0" * 64, name="two-pages.pdf")
+    run_worker()
+    listed = client.get("/api/invoices").json()[0]
+    detail = client.get(f"/api/invoices/{listed['name']}").json()
+    data = detail["data"]
+    assert [i["description"] for i in data["line_items"]] == ["Widget", "Gadget"]
+    assert data["taxable_value"] == 150 and data["igst"] == 27 and data["total"] == 177
+    assert data["supplier"]["gstin"] == "27AABCS1429B1ZU"
+    assert listed["decision"] == "auto_approved"
+
+
 # ---- original document ----
 
 def test_an_uploaded_invoice_keeps_its_original_for_review(client, monkeypatch):
@@ -258,7 +294,7 @@ def test_an_uploaded_invoice_keeps_its_original_for_review(client, monkeypatch):
 
 def test_a_pdf_original_is_served_as_pdf(client, monkeypatch):
     patch_pipeline(monkeypatch)
-    monkeypatch.setattr(jobs, "render_first_page", lambda src, out: out.write_bytes(PNG))
+    monkeypatch.setattr(jobs, "render_pages", lambda src, out: [out / "page-1.png"])
     job = upload(client, b"%PDF-1.7\n" + b"0" * 64, name="bill.pdf").json()
     run_worker()
     name = client.get(f"/api/jobs/{job['id']}").json()["invoice_name"]
