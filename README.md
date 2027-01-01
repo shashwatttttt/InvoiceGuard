@@ -9,6 +9,8 @@ InvoiceGuard reads messy invoices (PDFs, scans, phone photos), extracts structur
 > **Status: working self-hosted product (pre-launch).** Extraction, Rust validation (GSTIN, tax math, injection guard), OCR for scans and photos, a review dashboard, background upload queue, duplicate detection, CSV/JSON/Tally export, a REST API and Docker Compose deployment are implemented and tested. What is not done yet: real-world invoice validation, per-user accounts, a document viewer and a hosted cloud tier. See the [roadmap](#roadmap) and the [launch plan](docs/LAUNCH-PLAN.md).
 >
 > **Showcase page:** open [`docs/index.html`](docs/index.html) locally, or enable GitHub Pages from the `/docs` folder to publish it at `https://shashwatttttt.github.io/InvoiceGuard/`. It includes a browser-only interactive demo of the review desk.
+>
+> **Ops & legal docs:** [Security policy](SECURITY.md) · [Deployment guide](docs/DEPLOY.md) · [Privacy notice template](docs/PRIVACY.md) · [Terms template](docs/TERMS.md)
 
 ---
 
@@ -118,6 +120,10 @@ invoiceguard/
     index.html           # public showcase page with interactive demo
     dashboard.png        # dashboard screenshot
     LAUNCH-PLAN.md       # product and go-to-market blueprint
+    DEPLOY.md            # VPS/HTTPS setup and hosted-tier architecture
+    PRIVACY.md           # privacy notice template
+    TERMS.md             # terms of service template
+  SECURITY.md            # threat model, controls, reporting a vulnerability
   evals/
     generator/           # synthetic invoice, PDF and scan/photo generators
     labels/              # ground-truth JSON for every invoice
@@ -236,9 +242,15 @@ Invoices come from outside your organisation, so InvoiceGuard assumes they can b
 
 **Planned**
 
-- Guarding scans and photos (needs OCR)
+- Per-user accounts and roles
 - Per-tenant storage isolation once the API and database exist
-- A written threat model
+
+### Threat model and reporting
+
+The security model, implemented controls, known limitations and vulnerability
+reporting process are written up in [SECURITY.md](SECURITY.md). Deployment
+hardening (HTTPS, backups, firewall, hosted-tier architecture) is covered in
+[docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### Prompt-injection results
 
