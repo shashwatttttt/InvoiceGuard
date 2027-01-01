@@ -14,7 +14,9 @@ normal review rules flag the invoice.
 """
 from python.invoiceguard.schema import Invoice
 
-HEADER_FIELDS = ("invoice_number", "invoice_date")
+HEADER_FIELDS = (
+    "invoice_number", "invoice_date", "original_invoice_number", "original_invoice_date",
+)
 PARTY_FIELDS = ("name", "address", "state", "gstin")
 TOTAL_FIELDS = ("taxable_value", "cgst", "sgst", "igst", "cess", "round_off", "total")
 

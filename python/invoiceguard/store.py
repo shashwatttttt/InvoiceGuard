@@ -137,6 +137,7 @@ def list_invoices(decision=None):
             "status": r["status"],
             "decision": r["decision"],
             "reasons": json.loads(r["reasons"]),
+            "document_type": data.get("document_type", "invoice"),
             "supplier": data["supplier"]["name"],
             "total": data["total"],
         })

@@ -1,7 +1,7 @@
 # InvoiceGuard — Launch Plan and Product Blueprint
 
 **Prepared:** January 2027
-**Current state:** working, self-hosted pre-launch product (122 tests, Docker, dashboard with original-document viewer and login/Team panel, local owner/reviewer accounts, API, Rust validation with discounts/cess/round-off, audit trail, multi-page PDFs, OCR, exports, benchmark)
+**Current state:** working, self-hosted pre-launch product (141 tests, Docker, dashboard with original-document viewer and login/Team panel, local owner/reviewer accounts, API, Rust validation with discounts/cess/round-off, audit trail, multi-page PDFs, credit/debit notes, exempt/non-GST lines, OCR, exports, benchmark)
 **Goal:** turn it into a tool small businesses and accountants can actually use, and a realistic side-income / indie product.
 
 ---
@@ -55,12 +55,12 @@ You can do both, but the landing page and outreach should lead with **one**. The
 - SQLite storage; CSV / JSON / Tally XML export of approved invoices
 - Review dashboard: edit, re-check, approve/reject, undo, search, filters, keyboard shortcuts, drag-and-drop
 - Duplicate detection and sanity checks
-- Dockerfile + Compose, CI, 86 tests, 30-invoice synthetic benchmark, 12 attack PDFs
+- Dockerfile + Compose, CI, 141 tests, 30-invoice synthetic benchmark, 12 attack PDFs
 
 ### P0 — must finish before charging a small business (4–6 weeks part-time)
 1. ~~**Original document viewer** beside extracted fields~~ — **done** (`GET /api/invoices/{name}/original`, shown beside the form).
 2. **Real-world benchmark:** collect 50–100 genuine invoices with consent and redaction (your own, friends' businesses, a CA contact; never commit real ones). Measure per-field accuracy and routing accuracy. Publish honest numbers. Fix the schema gaps it exposes.
-3. **Schema extensions:** ~~round-off, discount, cess~~ **done** (extracted, validated in Rust, editable in the dashboard, included in CSV/Tally exports). ~~Multi-page PDFs~~ **done** (up to 8 pages, extracted per page and merged; `merge.py`). Still needed: credit/debit notes, non-GST/exempt lines, multiple invoices per file. Treat optional fields as optional checks so valid invoices are not falsely flagged.
+3. **Schema extensions:** ~~round-off, discount, cess~~ **done** (extracted, validated in Rust, editable in the dashboard, included in CSV/Tally exports). ~~Multi-page PDFs~~ **done** (up to 8 pages, extracted per page and merged; `merge.py`). ~~Credit/debit notes, non-GST/exempt lines~~ **done** (document type, original invoice reference required for notes, separate duplicate matching, per-line tax treatment, CSV/Tally mapping, dashboard editing). Still needed: multiple invoices per file. Treat optional fields as optional checks so valid invoices are not falsely flagged.
 4. **Reviewer UX polish:** show original alongside, inline validation messages on edited fields, bulk approve for clean invoices, save supplier defaults, mobile-friendly.
 5. **Accounts + roles:** ~~local accounts with owner/reviewer roles, session login, audit log~~ **done** (PBKDF2 hashes, HttpOnly cookies, dashboard login + Team panel, CLI; uploads, automatic flags, logins, user changes and human decisions are recorded with actor and time). Still needed for the cloud tier: email invitations/magic link or Google SSO, per-tenant organisations and isolation, login rate limiting, password-reset email.
 6. **Hosted cloud path:** deploy on a small VPS or PaaS (Hetzner/Fly.io/Render/Railway) with Postgres + object storage (S3/R2) + a proper job runner (Redis + RQ/Celery or a Postgres queue). Use Claude/Gemini Flash-class API models for speed. Keep SQLite for self-host.

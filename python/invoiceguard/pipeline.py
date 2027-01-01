@@ -4,6 +4,8 @@ from pathlib import Path
 from invoiceguard_validator import check_tax_math, is_valid_gstin, scan_text
 
 from python.invoiceguard.checks import duplicate_reasons, sanity_reasons
+from python.invoiceguard.extract import extract_invoice
+from python.invoiceguard.merge import merge_pages
 from python.invoiceguard.ocr import OcrUnavailable, ocr_text, ocr_variants
 from python.invoiceguard.schema import Invoice
 
@@ -108,10 +110,6 @@ def read_document(path, engine=None):
     except OcrUnavailable:
         return None, None
 
-
-from python.invoiceguard.extract import extract_invoice
-from python.invoiceguard.merge import merge_pages
-from python.invoiceguard.pipeline import read_document, render_pages, review
 
 if __name__ == "__main__":
     import sys

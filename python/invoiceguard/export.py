@@ -13,7 +13,8 @@ LEDGERS = {
 }
 
 CSV_COLUMNS = [
-    "name", "invoice_number", "invoice_date", "supplier", "supplier_gstin",
+    "name", "document_type", "invoice_number", "invoice_date",
+    "original_invoice_number", "supplier", "supplier_gstin",
     "buyer", "buyer_gstin", "taxable_value", "cgst", "sgst", "igst", "cess",
     "round_off", "total", "decision",
 ]
@@ -38,7 +39,8 @@ def to_csv(items):
     for it in items:
         d = it["data"]
         row = [
-            it["name"], d["invoice_number"], d["invoice_date"],
+            it["name"], d.get("document_type", "invoice"), d["invoice_number"], d["invoice_date"],
+            d.get("original_invoice_number", ""),
             d["supplier"]["name"], d["supplier"]["gstin"],
             d["buyer"]["name"], d["buyer"]["gstin"],
             d["taxable_value"], d["cgst"], d["sgst"], d["igst"],
@@ -64,7 +66,12 @@ def _entry(voucher, ledger, deemed_positive, amount):
 
 
 def to_tally_xml(items, company="Your Company", ledgers=LEDGERS):
-    """Build a Tally purchase-voucher import file. Returns (xml text, skipped names)."""
+    """Build a Tally voucher import file. Returns (xml text, skipped names).
+
+    Invoices and supplier debit notes are Purchase vouchers. A supplier credit
+    note reduces the purchase and payable, so it is written as a Tally
+    "Debit Note" voucher (purchase return) with reversed entries.
+    """
     envelope = ET.Element("ENVELOPE")
     ET.SubElement(ET.SubElement(envelope, "HEADER"), "TALLYREQUEST").text = "Import Data"
     importdata = ET.SubElement(ET.SubElement(envelope, "BODY"), "IMPORTDATA")
@@ -81,15 +88,24 @@ def to_tally_xml(items, company="Your Company", ledgers=LEDGERS):
             skipped.append(it["name"])
             continue
 
+        document_type = d.get("document_type") or "invoice"
+        is_credit_note = document_type == "credit_note"
+        voucher_type = "Debit Note" if is_credit_note else "Purchase"
+
         voucher = ET.SubElement(
             ET.SubElement(requestdata, "TALLYMESSAGE"),
-            "VOUCHER", {"VCHTYPE": "Purchase", "ACTION": "Create"},
+            "VOUCHER", {"VCHTYPE": voucher_type, "ACTION": "Create"},
         )
         ET.SubElement(voucher, "DATE").text = parsed.strftime("%Y%m%d")
-        ET.SubElement(voucher, "VOUCHERTYPENAME").text = "Purchase"
+        ET.SubElement(voucher, "VOUCHERTYPENAME").text = voucher_type
         ET.SubElement(voucher, "REFERENCE").text = clean(d["invoice_number"])
         ET.SubElement(voucher, "PARTYLEDGERNAME").text = clean(d["supplier"]["name"])
-        ET.SubElement(voucher, "NARRATION").text = clean(f"Supplier GSTIN {d['supplier']['gstin']}")
+        narration = f"Supplier GSTIN {d['supplier']['gstin']}"
+        if document_type != "invoice":
+            label = document_type.replace("_", " ")
+            original = str(d.get("original_invoice_number") or "").strip()
+            narration += f"; {label} against invoice {original}" if original else f"; {label}"
+        ET.SubElement(voucher, "NARRATION").text = clean(narration)
 
         parts = [
             ("purchase", d["taxable_value"]), ("cgst", d["cgst"]),
@@ -99,9 +115,14 @@ def to_tally_xml(items, company="Your Company", ledgers=LEDGERS):
         parts = [(key, round(amount, 2)) for key, amount in parts if abs(amount) >= 0.005]
         party_amount = round(sum(amount for _, amount in parts), 2)
 
-        _entry(voucher, d["supplier"]["name"], "No", party_amount)       # credit the supplier
-        for key, amount in parts:
-            _entry(voucher, ledgers[key], "Yes", -amount)                # debit purchases and taxes
+        if is_credit_note:
+            _entry(voucher, d["supplier"]["name"], "Yes", -party_amount)   # debit the supplier
+            for key, amount in parts:
+                _entry(voucher, ledgers[key], "No", amount)                 # credit purchases and taxes
+        else:
+            _entry(voucher, d["supplier"]["name"], "No", party_amount)      # credit the supplier
+            for key, amount in parts:
+                _entry(voucher, ledgers[key], "Yes", -amount)               # debit purchases and taxes
 
     ET.indent(envelope)
     return ET.tostring(envelope, encoding="unicode"), skipped
