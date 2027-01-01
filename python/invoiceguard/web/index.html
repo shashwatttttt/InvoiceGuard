@@ -73,8 +73,8 @@ kbd{background:var(--card);border:1px solid var(--line);border-bottom-width:2px;
 .vempty b{color:var(--text);font-size:13.5px}
 @media(max-width:1100px){.splitreview{grid-template-columns:1fr}.viewer{position:static}.vbody img{max-height:440px;object-fit:contain}.vbody iframe{height:440px}}
 label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-input.f{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
-input.f:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+input.f,select.f{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
+input.f:focus,select.f:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .mono{font-family:ui-monospace,Consolas,monospace;letter-spacing:.4px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;color:var(--muted);font-weight:600;font-size:12px}
@@ -97,7 +97,28 @@ a.btn,label.btn{text-decoration:none;font-size:13px;padding:6px 12px;display:inl
 #busy{color:var(--accent);font-size:12px;font-weight:600}
 .drop{position:fixed;inset:0;background:rgba(79,70,229,.12);border:3px dashed var(--accent);display:none;place-items:center;font-size:22px;font-weight:700;color:var(--accent);z-index:20;pointer-events:none}
 .drop.show{display:grid}
-@media(max-width:900px){.main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.g5{grid-template-columns:repeat(2,1fr)}.list{max-height:320px}}
+.who{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.who b{color:var(--text)}
+.login{display:none;position:fixed;inset:0;background:var(--bg);z-index:40;place-items:center;padding:24px}
+.login.show{display:grid}
+.logincard{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:26px}
+.logincard h2{margin:16px 0 4px;font-size:20px}
+.logincard p{margin:0 0 18px;color:var(--muted);font-size:13px}
+.logincard .btn{width:100%;margin-top:14px}
+.err{color:var(--bad);font-size:12.5px;min-height:18px;margin-top:10px}
+.modal{display:none;position:fixed;inset:0;background:rgba(15,17,23,.45);z-index:30;align-items:center;justify-content:center;padding:24px}
+.modal.show{display:flex}
+.modalcard{width:min(640px,100%);max-height:85vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modalcard h3{margin:0 0 4px}
+.modalcard .close{float:right}
+.mrow{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.mrow .grow{flex:1;min-width:0}
+.mrow small{display:block;color:var(--muted)}
+.mrow select{width:auto;padding:5px 8px}
+.mrow .btn{padding:5px 10px;font-size:12px}
+.adduser{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.adduser .wide{grid-column:1/-1}
+@media(max-width:900px){.main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.g5{grid-template-columns:repeat(2,1fr)}.list{max-height:320px}.adduser{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -113,6 +134,9 @@ a.btn,label.btn{text-decoration:none;font-size:13px;padding:6px 12px;display:inl
         <a class="btn" href="/api/export/json">JSON</a>
         <a class="btn" href="/api/export/tally">Tally XML</a>
       </div>
+      <span class="who" id="who"></span>
+      <button class="btn" id="teamBtn" hidden>Team</button>
+      <button class="btn" id="logoutBtn" hidden>Sign out</button>
       <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>A</kbd> approve · <kbd>R</kbd> reject</div>
     </div>
   </header>
@@ -128,6 +152,40 @@ a.btn,label.btn{text-decoration:none;font-size:13px;padding:6px 12px;display:inl
 <div class="toast" id="toast"></div>
 <div class="drop" id="drop">Drop invoices to upload</div>
 
+<div class="login" id="login">
+  <form class="logincard" id="loginForm">
+    <div class="brand"><div class="logo">🛡</div><div>InvoiceGuard</div></div>
+    <h2>Sign in</h2>
+    <p>Use your InvoiceGuard account.</p>
+    <label for="loginEmail">Email</label>
+    <input class="f" id="loginEmail" type="email" autocomplete="username" required>
+    <label for="loginPass" style="margin-top:10px">Password</label>
+    <input class="f" id="loginPass" type="password" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button class="btn primary" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div class="modal" id="team">
+  <div class="modalcard">
+    <button class="btn close" id="teamClose">Close</button>
+    <h3>Team</h3>
+    <p class="hint">Owners manage users and review invoices. Reviewers can upload, review, decide and export.</p>
+    <div id="userList">Loading…</div>
+    <div class="sec">Add user</div>
+    <div class="adduser">
+      <div><label>Name</label><input class="f" id="newName" autocomplete="off"></div>
+      <div><label>Email</label><input class="f" id="newEmail" type="email" autocomplete="off"></div>
+      <div><label>Password (8+ characters)</label><input class="f" id="newPass" type="password" autocomplete="new-password"></div>
+      <div><label>Role</label>
+        <select class="f" id="newRole"><option value="reviewer">Reviewer</option><option value="owner">Owner</option></select>
+      </div>
+      <button class="btn primary wide" id="addUserBtn" type="button">Add user</button>
+      <div class="err wide" id="userErr"></div>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = s => document.querySelector(s);
 const enc = encodeURIComponent;
@@ -139,12 +197,17 @@ const getPath = (o, p) => p.split('.').reduce((a, b) => a?.[b], o);
 const setPath = (o, p, v) => { const k = p.split('.'); const last = k.pop(); k.reduce((a, b) => a[b], o)[last] = v; };
 const isInj = r => r.includes('prompt injection');
 
-let items = [], filter = 'pending', query = '', selected = null, current = null, work = null, orig = null, busy = 0;
+let items = [], filter = 'pending', query = '', selected = null, current = null, work = null, orig = null, busy = 0, me = null;
 
-async function api(path, body) {
+async function api(path, body, method) {
   const r = await fetch(path, body === undefined ? {} :
-    {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
+    {method:method || 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  if (!r.ok) {
+    let m = r.statusText;
+    try { m = (await r.json()).detail || m; } catch {}
+    if (r.status === 401 && me && me.method === 'session' && !path.startsWith('/api/auth/')) showLogin(true);
+    throw new Error(m);
+  }
   return r.json();
 }
 
@@ -317,6 +380,152 @@ function toast(msg, undoFn) {
   clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 5000);
 }
 
+/* ---------- accounts and team ---------- */
+let loginNote = '';
+
+function showLogin(show) {
+  $('#login').classList.toggle('show', !!show);
+  if (!show) return;
+  const el = $('#loginErr');
+  if (loginNote) { el.style.color = 'var(--muted)'; el.textContent = loginNote; loginNote = ''; }
+  else { el.style.color = ''; el.textContent = ''; }
+  setTimeout(() => $('#loginEmail').focus(), 30);
+}
+
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  $('#loginErr').style.color = '';
+  $('#loginErr').textContent = '';
+  try {
+    await api('/api/auth/login', {email: $('#loginEmail').value, password: $('#loginPass').value});
+    $('#loginPass').value = '';
+    await bootApp();
+  } catch (err) { $('#loginErr').textContent = err.message; }
+};
+
+$('#logoutBtn').onclick = async () => {
+  try { await api('/api/auth/logout', {}); } catch { /* clear the cookie anyway on reload */ }
+  location.reload();
+};
+
+$('#teamBtn').onclick = () => {
+  $('#userErr').textContent = '';
+  $('#team').classList.add('show');
+  loadUsers();
+};
+$('#teamClose').onclick = () => $('#team').classList.remove('show');
+$('#team').onclick = e => { if (e.target === $('#team')) $('#team').classList.remove('show'); };
+
+async function loadUsers() {
+  const list = $('#userList');
+  list.textContent = 'Loading…';
+  try {
+    const rows = await api('/api/users');
+    list.innerHTML = rows.length ? rows.map(u => `
+      <div class="mrow">
+        <div class="grow"><b>${esc(u.name)}</b> ${u.active ? '' : '<span class="tag bad">disabled</span>'}
+          <small>${esc(u.email)} · ${esc(u.role)}</small></div>
+        <select class="f" data-role="${u.id}" aria-label="Role for ${esc(u.email)}">
+          <option value="reviewer"${u.role === 'reviewer' ? ' selected' : ''}>Reviewer</option>
+          <option value="owner"${u.role === 'owner' ? ' selected' : ''}>Owner</option>
+        </select>
+        <button class="btn" data-pass="${u.id}" data-email="${esc(u.email)}">Password</button>
+        <button class="btn" data-active="${u.id}" data-on="${u.active ? '1' : '0'}">${u.active ? 'Disable' : 'Enable'}</button>
+      </div>`).join('') : '<span class="hint">No users yet.</span>';
+    list.querySelectorAll('select[data-role]').forEach(el =>
+      el.onchange = () => patchUser(el.dataset.role, {role: el.value}));
+    list.querySelectorAll('button[data-active]').forEach(el =>
+      el.onclick = () => patchUser(el.dataset.active, {active: el.dataset.on !== '1'}));
+    list.querySelectorAll('button[data-pass]').forEach(el =>
+      el.onclick = () => resetPassword(el.dataset.pass, el.dataset.email));
+  } catch (e) { list.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+
+async function resetPassword(id, email) {
+  $('#userErr').textContent = '';
+  const password = prompt(`New password for ${email} (at least 8 characters):`);
+  if (password === null) return;
+  if (password.length < 8) { $('#userErr').textContent = 'Password must be at least 8 characters'; return; }
+  try {
+    await api(`/api/users/${id}`, {password}, 'PATCH');
+    if (me?.user && Number(id) === Number(me.user.id)) {
+      loginNote = 'Password updated. Sign in again.';
+      $('#team').classList.remove('show');
+      showLogin(true);
+      return;
+    }
+    toast(`Password updated for ${email}`);
+  } catch (e) { $('#userErr').textContent = e.message; }
+}
+
+async function patchUser(id, body) {
+  $('#userErr').textContent = '';
+  try {
+    await api(`/api/users/${id}`, body, 'PATCH');
+    const self = me?.user && me.user.id != null && Number(id) === Number(me.user.id);
+    if (self) {
+      await bootApp();
+      if (me?.can_manage_users && $('#team').classList.contains('show')) await loadUsers();
+    } else {
+      await loadUsers();
+    }
+    toast('Saved');
+  } catch (e) {
+    $('#userErr').textContent = e.message;
+    await loadUsers();
+  }
+}
+
+$('#addUserBtn').onclick = async () => {
+  $('#userErr').textContent = '';
+  const body = {
+    name: $('#newName').value.trim(),
+    email: $('#newEmail').value.trim(),
+    password: $('#newPass').value,
+    role: $('#newRole').value,
+  };
+  try {
+    await api('/api/users', body);
+    $('#newName').value = ''; $('#newEmail').value = ''; $('#newPass').value = '';
+    $('#team').classList.remove('show');
+    if (me?.method === 'open') loginNote = 'Account created. Sign in to continue.';
+    await bootApp();
+    toast('User created');
+  } catch (e) { $('#userErr').textContent = e.message; }
+};
+
+async function bootApp() {
+  try {
+    me = await api('/api/auth/me');
+  } catch (e) {
+    // With the shared Basic login the browser asks for credentials itself.
+    toast(e.message);
+    return;
+  }
+  if (!me.authenticated) {
+    $('#team').classList.remove('show');
+    showLogin(true);
+    return;
+  }
+  showLogin(false);
+  const u = me.user || {};
+  $('#who').innerHTML = `<b>${esc(u.name || u.email || '')}</b> · ${esc(u.role || '')}`;
+  $('#teamBtn').hidden = !me.can_manage_users;
+  $('#logoutBtn').hidden = me.method !== 'session';
+  if (!me.can_manage_users) $('#team').classList.remove('show');
+
+  items = []; selected = null; current = null; work = null; orig = null;
+  filter = 'pending'; query = ''; $('#q').value = '';
+  renderStats(); renderList(); renderDetail();
+  loadStatus();
+  try {
+    items = await api('/api/invoices');
+    renderStats(); renderList();
+    const first = visible()[0];
+    if (first) await select(first.name);
+  } catch (e) { toast(e.message); }
+}
+
 /* ---------- uploads ---------- */
 const renderBusy = () => { $('#busy').textContent = busy ? `Processing ${busy}…` : ''; };
 
@@ -391,12 +600,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'r') decide('rejected');
 });
 
-(async () => {
-  loadStatus();
-  items = await api('/api/invoices');
-  renderStats(); renderList();
-  const first = visible()[0]; if (first) await select(first.name); else renderDetail();
-})();
+bootApp();
 </script>
 </body>
 </html>

@@ -71,6 +71,31 @@ def init_db():
             """
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_invoice ON audit(invoice_name)")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (role IN ('owner', 'reviewer')),
+                active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS sessions (
+                token_hash TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+            """
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)")
 
 
 # ---------------------------------------------------------------- invoices
@@ -290,3 +315,106 @@ def list_audit(limit=100, invoice_name=None):
     with connect() as conn:
         rows = conn.execute(query, args).fetchall()
     return [dict(r) for r in rows]
+
+
+# -------------------------------------------------------------------- users
+
+def create_user(email, name, password_hash, role="reviewer", active=True):
+    with connect() as conn:
+        cursor = conn.execute(
+            "INSERT INTO users (email, name, password_hash, role, active, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (email, name, password_hash, role, 1 if active else 0, now()),
+        )
+        return cursor.lastrowid
+
+
+def get_user(user_id):
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def get_user_by_email(email):
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    return dict(row) if row else None
+
+
+def list_users():
+    """All users without password hashes."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT id, email, name, role, active, created_at FROM users ORDER BY id"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def user_count():
+    with connect() as conn:
+        return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+
+
+def count_active_owners():
+    with connect() as conn:
+        return conn.execute(
+            "SELECT COUNT(*) FROM users WHERE role = 'owner' AND active = 1"
+        ).fetchone()[0]
+
+
+def update_user(user_id, **changes):
+    """Allowed changes: name, role, active. Password is set separately."""
+    allowed = {"name", "role", "active"}
+    fields = {k: v for k, v in changes.items() if k in allowed}
+    if not fields:
+        return
+    if "active" in fields:
+        fields["active"] = 1 if fields["active"] else 0
+    assignments = ", ".join(f"{key} = ?" for key in fields)
+    with connect() as conn:
+        conn.execute(
+            f"UPDATE users SET {assignments} WHERE id = ?", (*fields.values(), user_id)
+        )
+        if fields.get("active") == 0:
+            conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+
+
+def set_user_password(user_id, password_hash):
+    """Replace the hash and sign the user out everywhere."""
+    with connect() as conn:
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+
+
+def set_user_active(user_id, active):
+    with connect() as conn:
+        conn.execute("UPDATE users SET active = ? WHERE id = ?", (1 if active else 0, user_id))
+        if not active:
+            conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+
+
+# ----------------------------------------------------------------- sessions
+
+def create_session(token_hash, user_id, expires_at):
+    with connect() as conn:
+        conn.execute("DELETE FROM sessions WHERE expires_at <= ?", (now(),))
+        conn.execute(
+            "INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+            (token_hash, user_id, now(), expires_at),
+        )
+
+
+def user_for_session(token_hash):
+    """The active user for a non-expired session, or None."""
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id "
+            "WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1",
+            (token_hash, now()),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def delete_session(token_hash):
+    with connect() as conn:
+        conn.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash,))

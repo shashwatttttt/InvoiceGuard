@@ -1,7 +1,7 @@
 # InvoiceGuard — Launch Plan and Product Blueprint
 
 **Prepared:** January 2027
-**Current state:** working, self-hosted pre-launch product (108 tests, Docker, dashboard with original-document viewer, API, Rust validation with discounts/cess/round-off, audit trail, multi-page PDFs, OCR, exports, benchmark)
+**Current state:** working, self-hosted pre-launch product (122 tests, Docker, dashboard with original-document viewer and login/Team panel, local owner/reviewer accounts, API, Rust validation with discounts/cess/round-off, audit trail, multi-page PDFs, OCR, exports, benchmark)
 **Goal:** turn it into a tool small businesses and accountants can actually use, and a realistic side-income / indie product.
 
 ---
@@ -22,7 +22,7 @@ What is not good yet / where the risk is:
 - **The market is crowded.** Zoho, Tally, Vyapar, myBillBook, Busy, ClearTax, Docsumo, Nanonets, Rossum, Dext, Hubdoc, Veryfi and others are ahead on polish, integrations and distribution. A generic "AI invoice OCR SaaS" will lose.
 - **A reviewer cannot verify the extraction without seeing the original document.** The dashboard shows extracted fields only. For a business to trust it, the invoice image/PDF must appear beside the fields.
 - **Self-hosting is a feature, not a business model.** Ollama on a laptop CPU takes minutes per invoice. SMBs will not install Rust, Python and Ollama. You need either a hosted tier (fast API model, you pay per invoice) or a managed self-host support package.
-- **One shared Basic-Auth login, no accounts, no audit log, no billing.** Fine for a single owner-operator; not yet a multi-user or multi-tenant product.
+- **Local accounts and audit trail exist, but no per-tenant isolation or billing.** One organisation per instance; owners add reviewers in the dashboard. Fine for a single company or a pilot CA firm; not yet a multi-tenant hosted product. Also missing: invitations, email password reset, login rate limiting and SSO.
 
 **Bottom line:** do not quit or build for six months. Run a **4-week validation gate** (Section 6) against real invoices and 10–15 conversations. If the gate passes, build the cloud MVP and launch. If it fails, keep it as an excellent open-source portfolio project and stop spending money on it.
 
@@ -51,7 +51,7 @@ You can do both, but the landing page and outreach should lead with **one**. The
 - PDF/image extraction via local Ollama (Qwen2.5-VL) or Claude / OpenAI-compatible API
 - Rust GSTIN validator, tax-math checks, prompt-injection guard
 - OCR for scans and photos (RapidOCR, offline)
-- FastAPI REST API with background job queue, upload validation, deduplication, optional Basic login
+- FastAPI REST API with background job queue, upload validation, deduplication, local accounts (owner/reviewer) with session login and an audit trail, plus optional Basic login
 - SQLite storage; CSV / JSON / Tally XML export of approved invoices
 - Review dashboard: edit, re-check, approve/reject, undo, search, filters, keyboard shortcuts, drag-and-drop
 - Duplicate detection and sanity checks
@@ -62,7 +62,7 @@ You can do both, but the landing page and outreach should lead with **one**. The
 2. **Real-world benchmark:** collect 50–100 genuine invoices with consent and redaction (your own, friends' businesses, a CA contact; never commit real ones). Measure per-field accuracy and routing accuracy. Publish honest numbers. Fix the schema gaps it exposes.
 3. **Schema extensions:** ~~round-off, discount, cess~~ **done** (extracted, validated in Rust, editable in the dashboard, included in CSV/Tally exports). ~~Multi-page PDFs~~ **done** (up to 8 pages, extracted per page and merged; `merge.py`). Still needed: credit/debit notes, non-GST/exempt lines, multiple invoices per file. Treat optional fields as optional checks so valid invoices are not falsely flagged.
 4. **Reviewer UX polish:** show original alongside, inline validation messages on edited fields, bulk approve for clean invoices, save supplier defaults, mobile-friendly.
-5. **Accounts + roles:** email login with magic link or Google, one organisation per customer, reviewer/owner roles. ~~Audit log~~ **done** (uploads, automatic flags and human decisions are recorded with actor and time). Replace the shared Basic login for the cloud tier.
+5. **Accounts + roles:** ~~local accounts with owner/reviewer roles, session login, audit log~~ **done** (PBKDF2 hashes, HttpOnly cookies, dashboard login + Team panel, CLI; uploads, automatic flags, logins, user changes and human decisions are recorded with actor and time). Still needed for the cloud tier: email invitations/magic link or Google SSO, per-tenant organisations and isolation, login rate limiting, password-reset email.
 6. **Hosted cloud path:** deploy on a small VPS or PaaS (Hetzner/Fly.io/Render/Railway) with Postgres + object storage (S3/R2) + a proper job runner (Redis + RQ/Celery or a Postgres queue). Use Claude/Gemini Flash-class API models for speed. Keep SQLite for self-host.
 7. **Privacy/legal pages:** privacy policy, terms, data deletion, sub-processor list, security page, DPDP Act 2023-aligned consent/notice for India. Publish benchmark limits and disclaimer.
 8. **Onboarding:** sample invoice, 3-step tour, clear "how to read a flag" help, and a success email after first batch.
@@ -166,7 +166,7 @@ Offer 3–5 businesses a free 4-week pilot where you run their invoices manually
 ## 7. Go-to-market blueprint (when the gate passes)
 
 **Phase A — Launch (weeks 5–10): cloud MVP + waitlist conversion**
-- Ship document viewer, real-world benchmark, accounts, billing links, privacy/terms.
+- Ship real-world benchmark, hosted multi-tenant accounts, billing links, privacy/terms pages live (templates are in `docs/`).
 - Launch assets: GitHub repo with benchmark, landing page, 2-minute Loom demo, one technical blog post ("We tested prompt injection on GST invoices and published the results"), one practical post for accountants ("5 GST mistakes we caught in 100 invoices").
 - Launch channels: Product Hunt (global), Hacker News Show HN (lead with open-source + security results), r/IndiaTax / r/india / CA communities (value-first, follow rules), LinkedIn (Indian SMB/CA audience), X build-in-public thread, relevant Slack/Discord communities.
 - Convert waitlist manually; offer founding-member pricing (e.g., 50% off for 6 months, capped 20 customers).

@@ -79,18 +79,30 @@ git pull
 docker compose up -d --build
 ```
 
-**Before going beyond a pilot:** set a strong login, use HTTPS, rotate the
-model API key, note your data retention policy, and remember there is one
-shared login and no per-tenant isolation yet.
+**Create the first owner** after the container is up (local accounts are
+recommended over the shared Basic login):
+
+```bash
+docker compose exec invoiceguard python -m python.invoiceguard.auth \
+  add-user owner@example.com --name "Owner" --role owner
+```
+
+The command prompts for a password. Add reviewers from the dashboard **Team**
+panel. The older `INVOICEGUARD_USER` / `INVOICEGUARD_PASSWORD` Basic login
+still works as an owner fallback if you prefer one shared login.
+
+**Before going beyond a pilot:** use HTTPS, rotate the model API key, note your
+data retention policy, add a login rate limit at Caddy/nginx, and remember
+there is one organisation per instance and no per-tenant isolation yet.
 
 ## 2. Hosted tier architecture (when you charge customers)
 
-Use the self-hosted app as one tenant-free product until per-user accounts and
-per-tenant isolation land. For a hosted cloud tier, change these pieces:
+Use the self-hosted app as a one-organisation product until per-tenant
+isolation and hosted billing land. For a hosted cloud tier, change these pieces:
 
 | Concern | Self-host | Hosted tier |
 | --- | --- | --- |
-| Tenancy & auth | One shared Basic login | User accounts, organisations, roles (owner/reviewer), sessions with HttpOnly cookies, rate limits |
+| Tenancy & auth | Local owner/reviewer accounts with session cookies; one organisation per instance | Multi-tenant organisations, invitations, SSO, rate limits and login throttling, password reset by email |
 | Database | SQLite file | Postgres (invoices, jobs, tenants, audit, usage counters) |
 | Uploaded files | Local volume | S3-compatible object storage (e.g. Cloudflare R2) with per-tenant prefix and lifecycle rules |
 | Job queue | In-process single worker thread | Redis + RQ/Celery worker pool, idempotent jobs, dead-letter state |
@@ -112,7 +124,8 @@ customers who need it.
 
 ## 3. Pre-launch checklist
 
-- [ ] Strong `INVOICEGUARD_USER` / `INVOICEGUARD_PASSWORD` (or hosted auth)
+- [ ] Owner account created (or strong Basic login), reviewers added, default passwords changed
+- [ ] Login rate limit at the reverse proxy
 - [ ] HTTPS with a valid certificate; port 8000 not publicly reachable
 - [ ] Model API key stored only in `.env`/secret store; rotated after sharing
 - [ ] `INVOICEGUARD_MAX_UPLOAD_MB` appropriate for your customers

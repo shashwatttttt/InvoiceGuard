@@ -27,18 +27,29 @@ this approved"). The design assumes that will happen.
 | Uploads | File type is decided from the first bytes (PDF/PNG/JPEG only), not the name or declared type. Upload size is capped (`INVOICEGUARD_MAX_UPLOAD_MB`, default 15). Stored filenames are generated; client names are display-only. Uploads are never executed or rendered as active content. |
 | Dashboard rendering | All invoice text is HTML-escaped before display. Uploaded originals are served with `X-Content-Type-Options: nosniff` and an allow-listed media type. |
 | CSV exports | Cells starting with `= + - @` are prefixed so spreadsheet software does not execute them. |
-| Authentication | Optional HTTP Basic login (`INVOICEGUARD_USER` / `INVOICEGUARD_PASSWORD`) with constant-time comparison. The login protects every route except `/health`. |
-| Secrets | API keys are read from the environment and never returned by the API or written to logs. |
-| Audit trail | Uploads, automatic outcomes and human decisions are recorded with actor and time. |
+| Authentication | Optional local accounts (`owner` / `reviewer`) with PBKDF2-HMAC-SHA256 password hashes (600,000 rounds, per-user salt), random session tokens stored only as SHA-256 hashes, and HttpOnly, SameSite=Lax session cookies (7 days by default). Owners manage users and reset passwords; reviewers can upload, review, decide and export but cannot manage users. The last active owner cannot be demoted or disabled. The older shared HTTP Basic login (`INVOICEGUARD_USER` / `INVOICEGUARD_PASSWORD`, constant-time compare) still works as an owner fallback. When any login is configured, every route except `/`, `/health` and the auth endpoints requires a valid session or Basic login. |
+| Secrets | API keys are read from the environment and never returned by the API or written to logs. Password hashes and session token hashes are never returned by the API. |
+| Audit trail | Logins, logouts, uploads, user changes, automatic outcomes and human decisions are recorded with actor and time. |
 | Database | SQL queries use parameter binding. Paths used to serve originals come from the database, not from the request. |
 
 ## Known limitations
 
-- **One shared login.** There are no per-user accounts, roles or per-tenant
-  isolation yet. Do not run one instance for several unrelated customers.
-- **HTTP Basic is only safe over HTTPS.** Put the app behind a TLS reverse proxy
-  (Caddy, nginx) before exposing it beyond localhost. Never expose Ollama
-  directly to the internet.
+- **One organisation per instance.** Accounts have owner/reviewer roles, but
+  there is no per-tenant data isolation yet. Do not run one instance for
+  several unrelated customers.
+- **Local accounts only.** There are no email invitations, email password
+  resets, MFA or SSO; owners create accounts and reset passwords. Passwords
+  must be at least 8 characters.
+- **No login rate limiting in the app.** Put a rate limit on `/api/auth/login`
+  at the reverse proxy or add one before a public hosted launch. A login
+  attempt runs 600,000 PBKDF2 rounds, so keep timeouts and rate limits sane.
+- **Cookie security depends on HTTPS.** Session cookies are HttpOnly and
+  SameSite=Lax. They are marked Secure when the request is HTTPS or
+  `INVOICEGUARD_COOKIE_SECURE=1`; without HTTPS the cookie travels in clear
+  text. Put the app behind a TLS reverse proxy (Caddy, nginx) before exposing
+  it beyond localhost. Never expose Ollama or the app port directly.
+- **HTTP Basic is only safe over HTTPS.** It sends the shared password with
+  every request; prefer per-user accounts, and only use Basic behind HTTPS.
 - **The injection guard is a first line of defence, not a complete one.** It is
   keyword/heuristic based, reworded attacks can pass it, and OCR can miss text.
   It only routes documents to a human; it is not a sandbox.

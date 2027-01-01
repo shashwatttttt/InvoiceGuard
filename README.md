@@ -6,7 +6,7 @@
 
 InvoiceGuard reads messy invoices (PDFs, scans, phone photos), extracts structured data with a local vision-language model, validates it with a Rust rules engine, and routes anything doubtful to human review. Invoice text is treated as untrusted input: the model is never given tools or permissions, a prompt-injection guard scans the document, and every result is checked by deterministic code before it is trusted.
 
-> **Status: working self-hosted product (pre-launch).** Extraction, Rust validation (GSTIN, tax math, injection guard), OCR for scans and photos, a review dashboard, background upload queue, duplicate detection, CSV/JSON/Tally export, a REST API and Docker Compose deployment are implemented and tested. What is not done yet: real-world invoice validation, per-user accounts, a document viewer and a hosted cloud tier. See the [roadmap](#roadmap) and the [launch plan](docs/LAUNCH-PLAN.md).
+> **Status: working self-hosted product (pre-launch).** Extraction, Rust validation (GSTIN, tax math, injection guard), OCR for scans and photos, a review dashboard with an original-document viewer, background upload queue, duplicate detection, CSV/JSON/Tally export, an audit trail, local user accounts with owner/reviewer roles, a REST API and Docker Compose deployment are implemented and tested. What is not done yet: real-world invoice validation, multiple invoices per file, credit/debit notes, live GSTIN verification and a hosted cloud tier. See the [roadmap](#roadmap) and the [launch plan](docs/LAUNCH-PLAN.md).
 >
 > **Showcase page:** open [`docs/index.html`](docs/index.html) locally, or enable GitHub Pages from the `/docs` folder to publish it at `https://shashwatttttt.github.io/InvoiceGuard/`. It includes a browser-only interactive demo of the review desk.
 >
@@ -55,27 +55,28 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - OCR for scans, photos and image-only PDFs (RapidOCR, fully offline)
 - Review step: any failed check marks the invoice `needs_review` with the reasons, otherwise `approved`
 - Review dashboard: edit fields, re-check, approve or reject with undo, search, filters, keyboard shortcuts, drag-and-drop upload. Original PDF/image shown alongside the fields
-- REST API: `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/audit`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
+- REST API: `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/POST /api/users`, `PATCH /api/users/{id}`, `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/audit`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
 - Side-by-side original document viewer: uploaded PDFs and images are shown next to the extracted fields for verification
 - Background job queue, content-based upload validation, size limits, upload deduplication
 - Real-invoice totals: line discounts, cess and round-off are extracted, validated and included in CSV/Tally exports
 - Duplicate invoice detection and sanity checks (dates, zero or negative values, same buyer and supplier)
-- Audit trail: uploads, model decisions and human approvals/rejections are recorded with actor and time, shown per invoice in the dashboard and available from `GET /api/audit`
+- Audit trail: uploads, model decisions, logins and user changes, plus human approvals/rejections are recorded with actor and time, shown per invoice in the dashboard and available from `GET /api/audit`
+- Local user accounts: owner and reviewer roles, PBKDF2 password hashes, HttpOnly session cookies, login screen, owner Team panel (add users, change roles, enable/disable, reset passwords) and a CLI (`python -m python.invoiceguard.auth`). The older shared HTTP Basic login still works as a fallback
 - Export to CSV, JSON and Tally purchase-voucher XML (approved invoices only, CSV formula injection neutralised)
-- REST API with interactive docs at `/docs`, optional HTTP Basic login, single-worker Dockerfile and Docker Compose deployment
-- CI running Rust tests, Python tests (86) and a Docker health check
+- REST API with interactive docs at `/docs`, single-worker Dockerfile and Docker Compose deployment
+- CI running Rust tests, Python tests (122) and a Docker health check
 - Reproducible synthetic benchmark, tamper tests and an attack test suite
 - Fully local inference through Ollama, with no paid API
 
 **Planned**
 
 - Multiple invoices in one file
-- Per-user accounts and roles (an audit trail already exists)
 - Real-world (consented, redacted) invoice benchmark
 - Credit/debit notes and non-GST/exempt line handling
 - Field-level confidence scores
 - Live GSTIN verification and e-invoice QR checks
 - Hosted cloud tier, billing and usage limits
+- Email invitations, password-reset emails and SSO (local accounts are managed by the owner)
 
 ## How it works
 
@@ -83,7 +84,7 @@ InvoiceGuard is a pipeline of five stages:
 
 1. **Ingestion**: PDFs are rendered to images, and scans and photos are used as they are.
 2. **Extraction**: each page is sent to a local vision-language model with a strict JSON schema. The prompt tells the model that document text is data, never instructions.
-3. **Security guard**: the text layer of a PDF is scanned for injection patterns such as attempts to override instructions, force approval or dictate values. Scans and photos are not guarded yet (OCR is planned), and the result says so.
+3. **Security guard**: the text layer of a PDF (or the OCR text of a scan or photo) is scanned for injection patterns such as attempts to override instructions, force approval or dictate values. The result records whether the scan ran.
 4. **Validation (Rust)**: GSTIN structure and checksum, line-item arithmetic, state-based tax logic and totals.
 5. **Review**: an invoice that fails any check gets the status `needs_review` with the reasons attached. Only invoices that pass every check are `approved`.
 
@@ -108,11 +109,12 @@ invoiceguard/
     checks.py            # duplicate detection and sanity checks
     ocr.py               # offline OCR for scans and photos
     merge.py             # merges per-page extractions of multi-page PDFs
-    store.py             # SQLite storage for invoices and jobs
+    store.py             # SQLite storage for invoices, jobs, users, sessions and audit
+    auth.py              # password hashing, session tokens, user CLI
     jobs.py              # background job worker
     export.py            # CSV, JSON and Tally XML export
-    api.py               # FastAPI app, upload queue, login, exports
-    web/index.html       # single-page review dashboard
+    api.py               # FastAPI app, upload queue, accounts, exports
+    web/index.html       # single-page review dashboard (login, review desk, Team panel)
   rust/validator/
     src/lib.rs           # GSTIN and tax-math validation, PyO3 bindings
     src/guard.rs         # prompt-injection text guard
@@ -180,6 +182,32 @@ docker compose up --build
 
 Open http://127.0.0.1:8000. Data is kept in a Docker volume. See `README-SNIPPET-DOCKER.md` and `README-SNIPPET.md` for the model and Docker options.
 
+### Accounts and login
+
+InvoiceGuard runs open on localhost by default. Before exposing it to anyone else, turn on a login. There are two options:
+
+**1. User accounts (recommended for teams).** Create the first owner, then sign in from the dashboard:
+
+```powershell
+python -m python.invoiceguard.auth add-user you@example.com --name "Your Name" --role owner
+```
+
+In Docker:
+
+```powershell
+docker compose exec invoiceguard python -m python.invoiceguard.auth add-user you@example.com --name "Your Name" --role owner
+```
+
+Once any user exists, every page and API route except the login screen requires a session. Owners can open **Team** in the dashboard to add reviewers or owners, change roles, reset passwords and disable accounts. Reviewers can upload, review, approve/reject and export; only owners can manage users. Sessions use an HttpOnly, SameSite=Lax cookie (7 days by default, `INVOICEGUARD_SESSION_DAYS`); set `INVOICEGUARD_COOKIE_SECURE=1` when not behind TLS so the flag is on behind a reverse proxy. The audit trail records the signed-in email for every upload and decision. Other CLI commands:
+
+```powershell
+python -m python.invoiceguard.auth list-users
+python -m python.invoiceguard.auth set-password you@example.com
+python -m python.invoiceguard.auth set-active someone@example.com off
+```
+
+**2. Shared HTTP Basic login.** Set both `INVOICEGUARD_USER` and `INVOICEGUARD_PASSWORD` in `.env`. The browser asks for that username and password; it acts as an owner. Keep this for a single-operator setup or API scripts. Accounts and Basic can coexist; a valid account session takes precedence.
+
 ### Reproduce the benchmark
 
 ```powershell
@@ -237,13 +265,14 @@ Invoices come from outside your organisation, so InvoiceGuard assumes they can b
 - The prompt instructs the model to treat document text as data, not instructions
 - Output is accepted only if it matches the JSON schema
 - Validation is deterministic Rust code, never model judgement
-- A prompt-injection guard scans the text layer of PDFs and routes suspicious invoices to human review
+- A prompt-injection guard scans the text layer of PDFs (and OCR text of scans/photos) and routes suspicious invoices to human review
 - Inference runs locally, so invoice data is not sent to a third party
+- Local accounts with owner/reviewer roles, PBKDF2-SHA256 password hashes, hashed session tokens and HttpOnly cookies, plus an audit trail of logins, uploads and decisions
 
 **Planned**
 
-- Per-user accounts and roles
-- Per-tenant storage isolation once the API and database exist
+- Per-tenant storage isolation for the hosted tier (one instance currently serves one organisation)
+- Tenant-wide audit export and retention controls
 
 ### Threat model and reporting
 
@@ -294,7 +323,8 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - The injection guard reads only the PDF text layer or OCR output. Hidden text that OCR misses, or clever rewordings, can get past it; it is a first line of defence, not a complete one.
 - The attack set is 12 invoices against one small local model, so it shows the risk is real, not how often it happens.
 - PDFs are read up to the first 8 pages and assumed to contain one invoice; pages beyond 8 and multiple invoices in one file are not handled, and multi-page totals are combined heuristically before the normal validator checks them.
-- There is one shared login for the dashboard and API, with no per-user accounts or audit trail.
+- Accounts are local to one instance: there are no invitations, email password resets or SSO, and owners reset passwords for users. One instance serves one organisation; there is no per-tenant isolation yet.
+- There is no login rate limiting in the app itself (a reverse proxy should add one), and passwords must be at least 8 characters.
 - The upload queue is a single worker backed by SQLite, suitable for one self-hosted instance, not a multi-tenant cloud service.
 
 ## Roadmap
@@ -316,7 +346,7 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - [ ] Multiple invoices in one file
 - [ ] Real-world invoice benchmark
 - [x] Audit trail for uploads and decisions
-- [ ] Per-user accounts and roles
+- [x] Per-user accounts and roles
 - [ ] Live GSTIN verification
 - [ ] Hosted cloud tier and billing
 
