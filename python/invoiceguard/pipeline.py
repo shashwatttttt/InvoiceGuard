@@ -5,7 +5,7 @@ from invoiceguard_validator import check_tax_math, is_valid_gstin, scan_text
 
 from python.invoiceguard.checks import duplicate_reasons, sanity_reasons
 from python.invoiceguard.extract import extract_invoice
-from python.invoiceguard.merge import merge_pages
+from python.invoiceguard.merge import split_invoices
 from python.invoiceguard.ocr import OcrUnavailable, ocr_text, ocr_variants
 from python.invoiceguard.schema import Invoice
 
@@ -120,11 +120,13 @@ if __name__ == "__main__":
         images = [path]
         if path.suffix.lower() == ".pdf":
             images = render_pages(path, Path(tmp))
-        invoice = merge_pages([extract_invoice(image) for image in images])
+        invoices = split_invoices([extract_invoice(image) for image in images])
 
-    result = review(invoice, text, text_source=source or "text_layer")
-    print(result["status"], "| injection scan:", result["injection_scan"])
-    if result["injection_scan"] == "not_run":
-        print(" (OCR is not installed, so this image was not scanned: pip install rapidocr-onnxruntime)")
-    for reason in result["reasons"]:
-        print(" -", reason)
+    for number, invoice in enumerate(invoices, 1):
+        result = review(invoice, text, text_source=source or "text_layer")
+        label = f"{invoice.invoice_number} " if invoice.invoice_number else f"document {number} "
+        print(label + result["status"], "| injection scan:", result["injection_scan"])
+        if result["injection_scan"] == "not_run":
+            print(" (OCR is not installed, so this image was not scanned: pip install rapidocr-onnxruntime)")
+        for reason in result["reasons"]:
+            print(" -", reason)

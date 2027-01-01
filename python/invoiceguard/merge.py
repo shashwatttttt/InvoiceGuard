@@ -12,6 +12,7 @@ assembles the result deterministically:
 The merge never invents numbers: if the chosen totals do not add up, the
 normal review rules flag the invoice.
 """
+from python.invoiceguard.checks import normalize_number
 from python.invoiceguard.schema import Invoice
 
 HEADER_FIELDS = (
@@ -27,6 +28,47 @@ def _present(value):
 
 def _is_empty_line(item):
     return not _present(item.description) and item.amount == 0 and item.quantity == 0 and item.rate == 0
+
+
+def _first_present(pages, getter):
+    for page in pages:
+        value = str(getter(page) or "").strip()
+        if value:
+            return value
+    return ""
+
+
+def split_invoices(pages):
+    """Turn per-page extractions into one Invoice per document in the file.
+
+    Consecutive pages belong to the same document while their invoice number and
+    supplier GSTIN agree (or are blank, as on continuation pages). A page with a
+    different invoice number or supplier GSTIN starts a new document. Everything
+    else is left to the normal validator, so an uncertain split goes to review
+    instead of being auto-approved.
+    """
+    pages = list(pages)
+    if not pages:
+        return []
+    groups = [[pages[0]]]
+    for page in pages[1:]:
+        current = groups[-1]
+        current_number = _first_present(current, lambda p: p.invoice_number)
+        current_gstin = _first_present(current, lambda p: p.supplier.gstin)
+        page_number = str(page.invoice_number or "").strip()
+        page_gstin = str(page.supplier.gstin or "").strip()
+        new_document = False
+        if page_number and current_number:
+            if normalize_number(page_number) != normalize_number(current_number):
+                new_document = True
+        if not new_document and page_gstin and current_gstin:
+            if page_gstin.upper() != current_gstin.upper():
+                new_document = True
+        if new_document:
+            groups.append([page])
+        else:
+            current.append(page)
+    return [merge_pages(group) for group in groups]
 
 
 def merge_pages(pages):

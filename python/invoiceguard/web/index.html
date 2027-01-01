@@ -566,11 +566,14 @@ function track(id, name) {
       clearInterval(timer); finish();
       if (job.state === 'failed') { toast(`${name}: ${job.error}`); return; }
       items = await api('/api/invoices');
-      const it = items.find(i => i.name === job.invoice_name);
-      if (it) filter = it.decision;
+      const names = (job.invoice_names && job.invoice_names.length)
+        ? job.invoice_names : (job.invoice_name ? [job.invoice_name] : []);
+      const created = items.filter(i => names.includes(i.name));
+      if (created.length === 1) filter = created[0].decision;
       renderStats(); renderList();
-      if (it) await select(it.name);
-      toast(`${name}: ${it ? LABEL[it.decision] : 'done'}`);
+      if (created.length) await select(created[0].name);
+      toast(created.length > 1 ? `${name}: ${created.length} invoices processed`
+        : `${name}: ${created.length ? LABEL[created[0].decision] : 'done'}`);
     } catch (e) { clearInterval(timer); finish(); toast(e.message); }
   }, 3000);
 }

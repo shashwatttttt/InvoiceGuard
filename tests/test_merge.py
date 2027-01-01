@@ -1,6 +1,6 @@
 import pytest
 
-from python.invoiceguard.merge import merge_pages
+from python.invoiceguard.merge import merge_pages, split_invoices
 from python.invoiceguard.pipeline import review
 from python.invoiceguard.schema import Invoice
 
@@ -62,3 +62,72 @@ def test_totals_that_do_not_match_the_merged_items_go_to_review():
     merged = merge_pages([page1(), second])
     result = review(merged)
     assert result["status"] == "needs_review"
+
+
+# ---- several invoices in one file ----
+
+def second_invoice():
+    return Invoice(
+        invoice_number="INV-261", invoice_date="2026-03-05",
+        supplier=SUPPLIER, buyer=BUYER,
+        line_items=[{"description": "Sprocket", "quantity": 1, "rate": 200, "tax_rate": 18, "amount": 200}],
+        taxable_value=200, cgst=0, sgst=0, igst=36, total=236,
+    )
+
+
+def test_split_of_no_pages_is_empty():
+    assert split_invoices([]) == []
+
+
+def test_split_of_a_single_page_returns_it_unchanged():
+    only = page1()
+    assert split_invoices([only]) == [only]
+
+
+def test_a_continuation_page_stays_in_the_same_invoice():
+    result = split_invoices([page1(), page2()])
+    assert len(result) == 1
+    assert result[0].invoice_number == "INV-260"
+    assert [i.description for i in result[0].line_items] == ["Widget", "Gadget"]
+
+
+def test_a_blank_page_follows_the_invoice_before_it():
+    blank = Invoice(
+        invoice_number="", invoice_date="", supplier=BLANK, buyer=BLANK,
+        line_items=[{"description": "Washer", "quantity": 1, "rate": 25, "tax_rate": 18, "amount": 25}],
+        taxable_value=0, cgst=0, sgst=0, igst=0, total=0,
+    )
+    result = split_invoices([page1(), blank, page2()])
+    assert len(result) == 1
+    assert [i.description for i in result[0].line_items] == ["Widget", "Washer", "Gadget"]
+
+
+def test_a_different_invoice_number_starts_a_new_invoice():
+    result = split_invoices([page1(), page2(), second_invoice()])
+    assert [invoice.invoice_number for invoice in result] == ["INV-260", "INV-261"]
+    assert [i.description for i in result[0].line_items] == ["Widget", "Gadget"]
+    assert [i.description for i in result[1].line_items] == ["Sprocket"]
+    assert both_pass(result)
+
+
+def both_pass(invoices):
+    return all(review(invoice)["status"] == "approved" for invoice in invoices)
+
+
+def test_a_different_supplier_starts_a_new_invoice_even_with_the_same_number():
+    second = second_invoice()
+    second.invoice_number = "INV-260"
+    second.supplier.name = "Other Traders"
+    second.supplier.gstin = "29AABCS1429B1ZQ"
+    result = split_invoices([page1(), second])
+    assert len(result) == 2
+    assert [invoice.supplier.name for invoice in result] == ["Acme Traders", "Other Traders"]
+
+
+def test_punctuation_and_case_in_the_number_do_not_split_an_invoice():
+    follow_up = page2()
+    follow_up.invoice_number = " inv 260 "
+    follow_up.supplier = page1().supplier
+    result = split_invoices([page1(), follow_up])
+    assert len(result) == 1
+    assert [i.description for i in result[0].line_items] == ["Widget", "Gadget"]

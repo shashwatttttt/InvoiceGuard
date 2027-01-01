@@ -53,11 +53,16 @@ def init_db():
                 state TEXT NOT NULL,
                 error TEXT NOT NULL DEFAULT '',
                 invoice_name TEXT NOT NULL DEFAULT '',
+                invoice_names TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 finished_at TEXT NOT NULL DEFAULT ''
             )
             """
         )
+        job_columns = {row["name"] for row in conn.execute("PRAGMA table_info(jobs)")}
+        if "invoice_names" not in job_columns:
+            # Existing databases from before batch PDFs: add the column in place.
+            conn.execute("ALTER TABLE jobs ADD COLUMN invoice_names TEXT NOT NULL DEFAULT ''")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS audit (
@@ -254,11 +259,16 @@ def claim_job(job_id):
     return cursor.rowcount == 1
 
 
-def finish_job(job_id, state, error="", invoice_name=""):
+def finish_job(job_id, state, error="", invoice_name="", invoice_names=None):
+    if invoice_names is None:
+        names = [invoice_name] if invoice_name else []
+    else:
+        names = list(invoice_names)
     with connect() as conn:
         conn.execute(
-            "UPDATE jobs SET state = ?, error = ?, invoice_name = ?, finished_at = ? WHERE id = ?",
-            (state, error, invoice_name, now(), job_id),
+            "UPDATE jobs SET state = ?, error = ?, invoice_name = ?, invoice_names = ?, finished_at = ? "
+            "WHERE id = ?",
+            (state, error, invoice_name, json.dumps(names), now(), job_id),
         )
 
 

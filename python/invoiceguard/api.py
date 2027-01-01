@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import importlib.util
+import json
 import os
 import re
 import secrets
@@ -237,7 +238,21 @@ def public_user(user):
 
 
 def public_job(job):
-    return {k: job[k] for k in ("id", "filename", "state", "error", "invoice_name", "created_at", "finished_at")}
+    out = {
+        k: job[k]
+        for k in ("id", "filename", "state", "error", "invoice_name", "created_at", "finished_at")
+    }
+    try:
+        names = json.loads(job.get("invoice_names") or "[]")
+    except (TypeError, ValueError):
+        names = []
+    if not isinstance(names, list):
+        names = []
+    if not names and job.get("invoice_name"):
+        # Jobs stored before batch PDF support have only the single name.
+        names = [job["invoice_name"]]
+    out["invoice_names"] = names
+    return out
 
 
 def display_name(name):

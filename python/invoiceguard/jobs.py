@@ -10,7 +10,7 @@ from pathlib import Path
 
 from python.invoiceguard import store
 from python.invoiceguard.extract import extract_invoice
-from python.invoiceguard.merge import merge_pages
+from python.invoiceguard.merge import split_invoices
 from python.invoiceguard.models import BadModelOutput, ConfigError, ModelUnavailable
 from python.invoiceguard.pipeline import read_document, render_pages, review
 
@@ -18,7 +18,11 @@ log = logging.getLogger("invoiceguard.jobs")
 
 
 def process_job(job):
-    """Read, extract and review one uploaded file. Returns the name of the stored invoice."""
+    """Read, extract and review one uploaded file. Returns the names of the stored invoices.
+
+    A single-page image is one invoice. A PDF may hold one multi-page invoice or
+    several invoices; each document found becomes its own stored invoice.
+    """
     path = Path(job["stored_path"])
     text, source = read_document(path)  # text layer for PDFs, OCR for images
 
@@ -26,18 +30,28 @@ def process_job(job):
         images = [path]
         if path.suffix.lower() == ".pdf":
             images = render_pages(path, Path(tmp))
-        invoice = merge_pages([extract_invoice(image) for image in images])
+        pages = [extract_invoice(image) for image in images]
 
-    name = f"upload-{job['id'][:8]}"
-    result = review(invoice, text, known=store.all_data(exclude=name), text_source=source or "text_layer")
-    store.save_result(name, "upload", result)
-    store.add_audit(
-        "system",
-        "auto_approved" if result["status"] == "approved" else "needs_review",
-        name,
-        "; ".join(result["reasons"]),
-    )
-    return name
+    invoices = split_invoices(pages)
+    if not invoices:
+        raise ValueError("the uploaded file has no invoice pages")
+
+    base = f"upload-{job['id'][:8]}"
+    names = []
+    for index, invoice in enumerate(invoices, 1):
+        name = base if len(invoices) == 1 else f"{base}-{index}"
+        result = review(
+            invoice, text, known=store.all_data(exclude=name), text_source=source or "text_layer"
+        )
+        store.save_result(name, "upload", result)
+        store.add_audit(
+            "system",
+            "auto_approved" if result["status"] == "approved" else "needs_review",
+            name,
+            "; ".join(result["reasons"]),
+        )
+        names.append(name)
+    return names
 
 
 class JobRunner:
@@ -55,8 +69,13 @@ class JobRunner:
             return True  # another worker took it
 
         try:
-            name = process_job(job)
-            store.finish_job(job["id"], "done", invoice_name=name)
+            names = process_job(job)
+            store.finish_job(
+                job["id"],
+                "done",
+                invoice_name=names[0] if names else "",
+                invoice_names=names,
+            )
         except ModelUnavailable as error:
             store.finish_job(job["id"], "failed", error=f"The model service is not available: {error}")
         except (ConfigError, BadModelOutput) as error:

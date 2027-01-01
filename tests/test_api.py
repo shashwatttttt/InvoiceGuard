@@ -119,6 +119,7 @@ def test_a_job_runs_and_the_invoice_appears(client, monkeypatch):
     done = client.get(f"/api/jobs/{job['id']}").json()
     assert done["state"] == "done"
     assert done["invoice_name"].startswith("upload-")
+    assert done["invoice_names"] == [done["invoice_name"]]
     listing = client.get("/api/invoices").json()
     assert [i["source"] for i in listing] == ["upload"]
     assert listing[0]["decision"] == "auto_approved"
@@ -272,6 +273,36 @@ def test_a_multi_page_pdf_is_extracted_page_by_page_and_merged(client, monkeypat
     assert data["taxable_value"] == 150 and data["igst"] == 27 and data["total"] == 177
     assert data["supplier"]["gstin"] == "27AABCS1429B1ZU"
     assert listed["decision"] == "auto_approved"
+
+
+# ---- batch PDFs ----
+
+def test_a_pdf_holding_two_invoices_stores_both_and_reports_both_names(client, monkeypatch):
+    first = dict(INVOICE)
+    second = {**INVOICE, "invoice_number": "INV-101", "invoice_date": "2026-03-06"}
+    monkeypatch.setattr(jobs, "read_document", lambda path: ("harmless text", "text_layer"))
+    monkeypatch.setattr(jobs, "render_pages", lambda src, out: [out / "page-1.png", out / "page-2.png"])
+    monkeypatch.setattr(
+        jobs, "extract_invoice",
+        lambda image: Invoice(**(first if image.name == "page-1.png" else second)),
+    )
+
+    job = upload(client, b"%PDF-1.7\n" + b"0" * 64, name="batch.pdf").json()
+    run_worker()
+    done = client.get(f"/api/jobs/{job['id']}").json()
+    assert done["state"] == "done"
+    names = done["invoice_names"]
+    assert len(names) == 2 and done["invoice_name"] == names[0]
+    assert names[0] != names[1]
+    listed = client.get("/api/invoices").json()
+    assert {item["name"] for item in listed} == set(names)
+    assert {item["decision"] for item in listed} == {"auto_approved"}
+    assert {client.get(f"/api/invoices/{name}").json()["data"]["invoice_number"] for name in names} == {
+        "INV-100", "INV-101",
+    }
+    for name in names:
+        actions = [e["action"] for e in client.get(f"/api/audit?invoice={name}").json()]
+        assert actions == ["auto_approved"]
 
 
 # ---- original document ----

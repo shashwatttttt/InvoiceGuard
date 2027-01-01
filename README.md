@@ -6,7 +6,7 @@
 
 InvoiceGuard reads messy invoices (PDFs, scans, phone photos), extracts structured data with a local vision-language model, validates it with a Rust rules engine, and routes anything doubtful to human review. Invoice text is treated as untrusted input: the model is never given tools or permissions, a prompt-injection guard scans the document, and every result is checked by deterministic code before it is trusted.
 
-> **Status: working self-hosted product (pre-launch).** Extraction, Rust validation (GSTIN, tax math, injection guard), OCR for scans and photos, a review dashboard with an original-document viewer, background upload queue, duplicate detection, credit/debit notes, exempt/non-GST lines, CSV/JSON/Tally export, an audit trail, local user accounts with owner/reviewer roles, a REST API and Docker Compose deployment are implemented and tested. What is not done yet: real-world invoice validation, multiple invoices per file, live GSTIN verification and a hosted cloud tier. See the [roadmap](#roadmap) and the [launch plan](docs/LAUNCH-PLAN.md).
+> **Status: working self-hosted product (pre-launch).** Extraction, Rust validation (GSTIN, tax math, injection guard), OCR for scans and photos, a review dashboard with an original-document viewer, background upload queue, duplicate detection, credit/debit notes, exempt/non-GST lines, multi-invoice and multi-page PDFs, CSV/JSON/Tally export, an audit trail, local user accounts with owner/reviewer roles, a REST API and Docker Compose deployment are implemented and tested. What is not done yet: real-world invoice validation, live GSTIN verification and a hosted cloud tier. See the [roadmap](#roadmap) and the [launch plan](docs/LAUNCH-PLAN.md).
 >
 > **Showcase page:** open [`docs/index.html`](docs/index.html) locally, or enable GitHub Pages from the `/docs` folder to publish it at `https://shashwatttttt.github.io/InvoiceGuard/`. It includes a browser-only interactive demo of the review desk.
 >
@@ -46,7 +46,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 **Implemented**
 
 - Extraction from PDFs, scanned pages and phone-style photos into structured JSON
-- Multi-page PDFs: the first 8 pages are extracted individually and merged (line items combined; totals matched against the merged items, mismatches go to review)
+- Multi-page and multi-invoice PDFs: the first 8 pages are extracted individually. Consecutive pages with the same invoice number and supplier GSTIN are merged (line items combined; totals matched against the merged items, mismatches go to review), while a page with a different invoice number or supplier GSTIN starts a separate invoice. One upload can therefore produce several invoices; the job result lists every name in `invoice_names`
 - Strict schema validation of every model response (Pydantic), with one safe retry when the reply is unusable
 - Model adapter: Ollama (default, offline), Claude API and any OpenAI-compatible server, with retries and safe failure handling
 - GSTIN structure and mod-36 checksum validation in Rust, callable from Python
@@ -66,13 +66,12 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - Local user accounts: owner and reviewer roles, PBKDF2 password hashes, HttpOnly session cookies, login screen, owner Team panel (add users, change roles, enable/disable, reset passwords) and a CLI (`python -m python.invoiceguard.auth`). The older shared HTTP Basic login still works as a fallback
 - Export to CSV, JSON and Tally purchase-voucher XML (approved invoices only, CSV formula injection neutralised)
 - REST API with interactive docs at `/docs`, single-worker Dockerfile and Docker Compose deployment
-- CI running Rust tests, Python tests (141) and a Docker health check
+- CI running Rust tests, Python tests (149) and a Docker health check
 - Reproducible synthetic benchmark, tamper tests and an attack test suite
 - Fully local inference through Ollama, with no paid API
 
 **Planned**
 
-- Multiple invoices in one file
 - Real-world (consented, redacted) invoice benchmark
 - Field-level confidence scores
 - Live GSTIN verification and e-invoice QR checks
@@ -109,7 +108,7 @@ invoiceguard/
     pipeline.py          # review step, document reading, injection scan
     checks.py            # duplicate detection and sanity checks
     ocr.py               # offline OCR for scans and photos
-    merge.py             # merges per-page extractions of multi-page PDFs
+    merge.py             # splits and merges per-page extractions of PDFs
     store.py             # SQLite storage for invoices, jobs, users, sessions and audit
     auth.py              # password hashing, session tokens, user CLI
     jobs.py              # background job worker
@@ -323,7 +322,8 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - Rule-based checks only catch errors a rule can detect. A wrong buyer name or invoice number that is internally consistent would pass the numeric checks.
 - The injection guard reads only the PDF text layer or OCR output. Hidden text that OCR misses, or clever rewordings, can get past it; it is a first line of defence, not a complete one.
 - The attack set is 12 invoices against one small local model, so it shows the risk is real, not how often it happens.
-- PDFs are read up to the first 8 pages and assumed to contain one invoice; pages beyond 8 and multiple invoices in one file are not handled, and multi-page totals are combined heuristically before the normal validator checks them.
+- PDFs are read up to the first 8 pages; pages beyond 8 are ignored, including in a multi-invoice file. Splitting relies on the model reading each page's invoice number and supplier GSTIN: a page with a blank or wrong number may be merged into the previous invoice or start a new one, and totals are combined heuristically before the normal validator checks them. An uncertain split should still fail validation and go to review, but it is not guaranteed to.
+- For a multi-invoice PDF the injection scan and OCR text cover the whole file, so one suspicious page flags every invoice extracted from that upload.
 - Accounts are local to one instance: there are no invitations, email password resets or SSO, and owners reset passwords for users. One instance serves one organisation; there is no per-tenant isolation yet.
 - There is no login rate limiting in the app itself (a reverse proxy should add one), and passwords must be at least 8 characters.
 - Credit/debit note checks require the original invoice number before auto-approval, but the original document is not linked or reconciled. Tally export maps a supplier credit note to a Debit Note (purchase return) voucher and a supplier debit note to a Purchase voucher; confirm this matches your Tally ledger conventions before importing.
@@ -346,7 +346,7 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - [x] Support for more models
 - [x] Side-by-side original document viewer
 - [x] Multi-page PDFs (up to 8 pages)
-- [ ] Multiple invoices in one file
+- [x] Multiple invoices in one file
 - [ ] Real-world invoice benchmark
 - [x] Audit trail for uploads and decisions
 - [x] Per-user accounts and roles

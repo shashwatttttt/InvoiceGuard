@@ -298,7 +298,7 @@ footer.site{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--mut
     <div class="stat"><b>98.1%</b><span>field accuracy on the 30-invoice synthetic benchmark</span></div>
     <div class="stat"><b>7 / 7</b><span>model GSTIN mistakes caught by the Rust validator, 0 false alarms</span></div>
     <div class="stat"><b>24 / 30</b><span>invoices auto-approved, every one of them fully correct</span></div>
-    <div class="stat"><b>141</b><span>automated tests passing across Python, Rust and the API</span></div>
+    <div class="stat"><b>149</b><span>automated tests passing across Python, Rust and the API</span></div>
   </div>
 </div>
 
@@ -396,7 +396,7 @@ footer.site{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--mut
     <h2>Five stages from messy file to trusted entry</h2>
     <p class="section-lead">Only invoices that pass every deterministic check are auto-approved. Everything else gets a human's attention — with the reasons attached.</p>
     <div class="steps">
-      <div class="step"><b>Ingest</b><span>PDFs are rendered to images; scans and photos are used as they are. Type is sniffed from file bytes.</span></div>
+      <div class="step"><b>Ingest</b><span>PDFs are rendered page by page (up to 8); scans and photos are used as they are. Multi-page and multi-invoice PDFs are split by invoice number and supplier GSTIN.</span></div>
       <div class="step"><b>Extract</b><span>A vision model fills a strict JSON schema. The model gets an image and nothing else — no tools, no network, no credentials.</span></div>
       <div class="step"><b>Guard</b><span>The document text — PDF text layer or OCR — is scanned for instructions aimed at the AI. Suspicious documents go to review.</span></div>
       <div class="step"><b>Validate</b><span>Rust checks GSTINs, line arithmetic, state-based tax logic, totals, dates and duplicates.</span></div>
@@ -521,15 +521,14 @@ footer.site{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--mut
           <li>Audit trail for logins, uploads &amp; decisions</li>
           <li>Local accounts: owner/reviewer roles, login screen, Team panel</li>
           <li>Credit/debit notes &amp; exempt/non-GST lines</li>
-          <li>Multi-page PDF extraction &amp; merging (8 pages)</li>
+          <li>Multi-page &amp; multi-invoice PDFs (up to 8 pages)</li>
           <li>Upload queue, duplicates, CSV/JSON/Tally export</li>
-          <li>Docker Compose, CI and 141 tests</li>
+          <li>Docker Compose, CI and 149 tests</li>
         </ul>
       </div>
       <div class="card">
         <h3><span class="dot warn"></span> Next (needed for real users)</h3>
         <ul>
-          <li>Multiple invoices in one file</li>
           <li>Real (consented) invoice benchmark</li>
           <li>Hosted multi-tenant cloud tier and billing</li>
           <li>Login rate limits, invitations and password reset</li>
