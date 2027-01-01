@@ -120,6 +120,24 @@ def find(name):
     return item
 
 
+def original_media(path):
+    """Media type and viewer kind for a stored original, or (None, None) if unsupported."""
+    kind = {".pdf": ("application/pdf", "pdf"), ".png": ("image/png", "image"), ".jpg": ("image/jpeg", "image")}
+    return kind.get(Path(path).suffix.lower(), (None, None))
+
+
+def original_info(name):
+    """Where the original document is, if this invoice came from an upload and the file still exists."""
+    path = store.original_for_invoice(name)
+    if not path:
+        return None
+    file = Path(path)
+    _media, kind = original_media(file)
+    if kind is None or not file.is_file():
+        return None
+    return {"url": f"/api/invoices/{name}/original", "kind": kind}
+
+
 def public_job(job):
     return {k: job[k] for k in ("id", "filename", "state", "error", "invoice_name", "created_at", "finished_at")}
 
@@ -177,7 +195,22 @@ def invoices():
 
 @app.get("/api/invoices/{name}")
 def invoice(name: str):
-    return find(name)
+    item = find(name)
+    item["original"] = original_info(name)
+    return item
+
+
+@app.get("/api/invoices/{name}/original")
+def original(name: str):
+    find(name)
+    path = store.original_for_invoice(name)
+    if not path:
+        raise HTTPException(404, "This invoice has no original file")
+    file = Path(path)
+    media, _kind = original_media(file)
+    if media is None or not file.is_file():
+        raise HTTPException(404, "The original file is not available")
+    return FileResponse(file, media_type=media, headers={"X-Content-Type-Options": "nosniff"})
 
 
 @app.post("/api/invoices/{name}/recheck")

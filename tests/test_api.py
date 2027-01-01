@@ -192,3 +192,46 @@ def test_login_is_required_when_configured(client, monkeypatch):
     assert client.get("/api/invoices", auth=("alice", "pässword")).status_code == 401  # non-ASCII must not crash
     assert client.get("/api/invoices", auth=("alice", "s3cret")).status_code == 200
     assert client.get("/health").status_code == 200  # the health check stays open
+
+
+# ---- original document ----
+
+def test_an_uploaded_invoice_keeps_its_original_for_review(client, monkeypatch):
+    patch_pipeline(monkeypatch)
+    job = upload(client, PNG).json()
+    run_worker()
+    name = client.get(f"/api/jobs/{job['id']}").json()["invoice_name"]
+
+    detail = client.get(f"/api/invoices/{name}").json()
+    assert detail["original"] == {"url": f"/api/invoices/{name}/original", "kind": "image"}
+
+    original = client.get(f"/api/invoices/{name}/original")
+    assert original.status_code == 200
+    assert original.headers["content-type"].startswith("image/png")
+    assert original.headers["x-content-type-options"] == "nosniff"
+    assert original.content == PNG
+
+
+def test_a_pdf_original_is_served_as_pdf(client, monkeypatch):
+    patch_pipeline(monkeypatch)
+    monkeypatch.setattr(jobs, "render_first_page", lambda src, out: out.write_bytes(PNG))
+    job = upload(client, b"%PDF-1.7\n" + b"0" * 64, name="bill.pdf").json()
+    run_worker()
+    name = client.get(f"/api/jobs/{job['id']}").json()["invoice_name"]
+
+    detail = client.get(f"/api/invoices/{name}").json()
+    assert detail["original"]["kind"] == "pdf"
+    original = client.get(f"/api/invoices/{name}/original")
+    assert original.status_code == 200
+    assert original.headers["content-type"].startswith("application/pdf")
+
+
+def test_an_invoice_without_a_file_has_no_original(client):
+    store.save_result(
+        "invoice_001",
+        "attack",
+        {"status": "approved", "reasons": [], "injection_scan": "not_run", "invoice": Invoice(**INVOICE).model_dump()},
+    )
+    assert client.get("/api/invoices/invoice_001").json()["original"] is None
+    assert client.get("/api/invoices/invoice_001/original").status_code == 404
+    assert client.get("/api/invoices/unknown/original").status_code == 404

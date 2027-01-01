@@ -18,7 +18,7 @@
 }}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1280px;margin:0 auto;padding:24px}
+.wrap{max-width:1480px;margin:0 auto;padding:24px}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:16px;flex-wrap:wrap}
 .brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:18px}
 .brand small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
@@ -31,7 +31,7 @@ kbd{background:var(--card);border:1px solid var(--line);border-bottom-width:2px;
 .stat.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .stat b{display:block;font-size:28px;line-height:1.15}
 .stat span{color:var(--muted);font-size:12px}
-.main{display:grid;grid-template-columns:370px 1fr;gap:16px;align-items:start}
+.main{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .search{width:100%;border:0;border-bottom:1px solid var(--line);padding:14px 16px;background:transparent;color:var(--text);font:inherit}
 .search:focus{outline:none;background:var(--accent-soft)}
@@ -61,7 +61,17 @@ kbd{background:var(--card);border:1px solid var(--line);border-bottom-width:2px;
 .chip{display:inline-block;padding:6px 12px;border-radius:999px;font-size:12.5px;margin:0 6px 6px 0}
 .chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.ok{background:var(--ok-soft);color:var(--ok)}
 .sec{margin:18px 0 8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.g5{grid-template-columns:repeat(5,1fr)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.g5{grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
+.splitreview{display:grid;grid-template-columns:minmax(280px,38%) minmax(0,1fr);gap:18px;align-items:start}
+.viewer{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);position:sticky;top:16px}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);font-weight:600}
+.vhead a{color:var(--accent);font-weight:600;text-decoration:none}
+.vbody{display:flex;justify-content:center;background:var(--bg);min-height:220px}
+.vbody iframe{width:100%;height:680px;border:0;background:#fff}
+.vbody img{width:100%;height:auto;display:block}
+.vempty{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;text-align:center;padding:40px 18px;color:var(--muted);font-size:12.5px}
+.vempty b{color:var(--text);font-size:13.5px}
+@media(max-width:1100px){.splitreview{grid-template-columns:1fr}.viewer{position:static}.vbody img{max-height:440px;object-fit:contain}.vbody iframe{height:440px}}
 label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 input.f{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
 input.f:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -178,6 +188,12 @@ function renderDetail() {
     return;
   }
   const c = current;
+  const orig = c.original || null;
+  const preview = orig
+    ? (orig.kind === 'pdf'
+      ? `<iframe src="${esc(orig.url)}" title="Original invoice document"></iframe>`
+      : `<img src="${esc(orig.url)}" alt="Original invoice document">`)
+    : `<div class="vempty"><b>No original file</b><span>Benchmark or seeded invoices have no stored file.</span></div>`;
   d.innerHTML = `<div class="fade">
     <div class="dhead">
       <div><h2>${esc(c.name)}</h2>
@@ -185,7 +201,13 @@ function renderDetail() {
       <span class="pill ${c.decision}">${LABEL[c.decision]}</span>
     </div>
     <div id="reasons">${reasonsHtml(c.reasons)}</div>
-    <div class="sec">Invoice</div>
+    <div class="splitreview">
+      <div class="viewer">
+        <div class="vhead"><span>Original document</span>${orig ? `<a href="${esc(orig.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>
+        <div class="vbody">${preview}</div>
+      </div>
+      <div class="reviewform">
+    <div class="sec" style="margin-top:0">Invoice</div>
     <div class="grid">
       ${field('Invoice number', 'invoice_number')}${field('Date', 'invoice_date')}
       ${field('Supplier', 'supplier.name')}${field('Supplier GSTIN', 'supplier.gstin', 'mono')}
@@ -206,6 +228,8 @@ function renderDetail() {
       <button class="btn" id="recheck">Re-check</button>
       <button class="btn danger" id="reject">Reject <kbd>R</kbd></button>
       <button class="btn primary" id="approve">${c.reasons.some(isInj) ? 'Approve anyway' : 'Approve'} <kbd>A</kbd></button>
+    </div>
+      </div>
     </div></div>`;
   d.querySelectorAll('input[data-path]').forEach(el => el.oninput = () =>
     setPath(work, el.dataset.path, el.type === 'number' ? Number(el.value) : el.value));

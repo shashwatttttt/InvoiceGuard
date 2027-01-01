@@ -7,6 +7,9 @@ __pycache__/
 # Secrets
 .env
 
+# Local runtime data (database and uploaded invoices)
+data/
+
 # Rust
 target/
 

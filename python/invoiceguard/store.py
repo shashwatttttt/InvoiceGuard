@@ -116,6 +116,22 @@ def get_invoice(name):
     return item
 
 
+def original_for_invoice(name):
+    """The stored path of the uploaded file this invoice was made from, if any.
+
+    Invoices loaded from the benchmark or seed scripts have no job, so they
+    have no original file. The path comes from the database (written by us),
+    never from the client.
+    """
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT stored_path FROM jobs "
+            "WHERE invoice_name = ? AND state = 'done' ORDER BY rowid DESC LIMIT 1",
+            (name,),
+        ).fetchone()
+    return row["stored_path"] if row else None
+
+
 def set_decision(name, decision, data=None, reasons=None):
     with connect() as conn:
         if data is not None:

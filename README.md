@@ -6,7 +6,9 @@
 
 InvoiceGuard reads messy invoices (PDFs, scans, phone photos), extracts structured data with a local vision-language model, validates it with a Rust rules engine, and routes anything doubtful to human review. Invoice text is treated as untrusted input: the model is never given tools or permissions, a prompt-injection guard scans the document, and every result is checked by deterministic code before it is trusted.
 
-> **Status: working prototype.** Local extraction, Rust validation (GSTIN and tax math), a prompt-injection guard for PDFs and a review step are implemented and benchmarked. OCR for scans and photos, the review dashboard, the API and the Docker setup are in progress. See the [roadmap](#roadmap).
+> **Status: working self-hosted product (pre-launch).** Extraction, Rust validation (GSTIN, tax math, injection guard), OCR for scans and photos, a review dashboard, background upload queue, duplicate detection, CSV/JSON/Tally export, a REST API and Docker Compose deployment are implemented and tested. What is not done yet: real-world invoice validation, per-user accounts, a document viewer and a hosted cloud tier. See the [roadmap](#roadmap) and the [launch plan](docs/LAUNCH-PLAN.md).
+>
+> **Showcase page:** open [`docs/index.html`](docs/index.html) locally, or enable GitHub Pages from the `/docs` folder to publish it at `https://shashwatttttt.github.io/InvoiceGuard/`. It includes a browser-only interactive demo of the review desk.
 
 ---
 
@@ -42,22 +44,33 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 **Implemented**
 
 - Extraction from PDFs, scanned pages and phone-style photos into structured JSON
-- Strict schema validation of every model response (Pydantic)
+- Strict schema validation of every model response (Pydantic), with one safe retry when the reply is unusable
+- Model adapter: Ollama (default, offline), Claude API and any OpenAI-compatible server, with retries and safe failure handling
 - GSTIN structure and mod-36 checksum validation in Rust, callable from Python
 - Tax-math validation in Rust: line amounts, taxable value, CGST/SGST versus IGST by state, and totals
-- Prompt-injection guard (Rust) that scans the text layer of PDFs, including faint low-contrast text
+- Prompt-injection guard (Rust) that scans PDF text layers and OCR text, including faint low-contrast text
+- OCR for scans, photos and image-only PDFs (RapidOCR, fully offline)
 - Review step: any failed check marks the invoice `needs_review` with the reasons, otherwise `approved`
+- Review dashboard: edit fields, re-check, approve or reject with undo, search, filters, keyboard shortcuts, drag-and-drop upload. Original PDF/image shown alongside the fields
+- REST API: `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
+- Side-by-side original document viewer: uploaded PDFs and images are shown next to the extracted fields for verification
+- Background job queue, content-based upload validation, size limits, upload deduplication
+- Duplicate invoice detection and sanity checks (dates, zero or negative values, same buyer and supplier)
+- Export to CSV, JSON and Tally purchase-voucher XML (approved invoices only, CSV formula injection neutralised)
+- REST API with interactive docs at `/docs`, optional HTTP Basic login, single-worker Dockerfile and Docker Compose deployment
+- CI running Rust tests, Python tests (86) and a Docker health check
 - Reproducible synthetic benchmark, tamper tests and an attack test suite
 - Fully local inference through Ollama, with no paid API
 
 **Planned**
 
-- OCR so the injection guard also covers scans and photos
-- Confidence score for every extracted field
-- Duplicate invoice detection
-- Review queue with a simple dashboard
-- Export to CSV, JSON and Tally-compatible XML
-- REST API and Docker Compose deployment
+- Multi-page PDFs and multiple invoices per file
+- Per-user accounts, roles and audit log
+- Real-world (consented, redacted) invoice benchmark
+- Schema support for round-off, discounts, cess and credit/debit notes
+- Field-level confidence scores
+- Live GSTIN verification and e-invoice QR checks
+- Hosted cloud tier, billing and usage limits
 
 ## How it works
 
@@ -71,11 +84,12 @@ InvoiceGuard is a pipeline of five stages:
 
 ## Tech stack
 
-- **Python**: pipeline, schema (Pydantic), evaluation scripts
-- **Ollama with Qwen2.5-VL (7B)**: local vision-language model, the default
+- **Python**: pipeline, schema (Pydantic), FastAPI API, job queue, SQLite store, evaluation scripts
+- **Model adapter**: Ollama with Qwen2.5-VL (7B) by default, Claude API or any OpenAI-compatible server
 - **Rust with PyO3 and maturin**: validation engine and injection guard, installed into Python as a native module
+- **RapidOCR (ONNX) + OpenCV**: offline OCR for scans and photos
 - **PyMuPDF, Pillow, ReportLab, Faker**: PDF handling and synthetic dataset generation
-- *Planned*: OCR, FastAPI, SQLite, Docker Compose
+- **Docker Compose**: self-hosted deployment; CI via GitHub Actions
 
 ## Project structure
 
@@ -83,11 +97,23 @@ InvoiceGuard is a pipeline of five stages:
 invoiceguard/
   python/invoiceguard/
     schema.py            # Pydantic models for an invoice
-    extract.py           # sends an image to the local model, validates the JSON
-    pipeline.py          # review step: approved or needs_review
+    extract.py           # sends an image to the model, validates the JSON
+    models.py            # Ollama / OpenAI-compatible / Claude adapters
+    pipeline.py          # review step, document reading, injection scan
+    checks.py            # duplicate detection and sanity checks
+    ocr.py               # offline OCR for scans and photos
+    store.py             # SQLite storage for invoices and jobs
+    jobs.py              # background job worker
+    export.py            # CSV, JSON and Tally XML export
+    api.py               # FastAPI app, upload queue, login, exports
+    web/index.html       # single-page review dashboard
   rust/validator/
     src/lib.rs           # GSTIN and tax-math validation, PyO3 bindings
     src/guard.rs         # prompt-injection text guard
+  docs/
+    index.html           # public showcase page with interactive demo
+    dashboard.png        # dashboard screenshot
+    LAUNCH-PLAN.md       # product and go-to-market blueprint
   evals/
     generator/           # synthetic invoice, PDF and scan/photo generators
     labels/              # ground-truth JSON for every invoice
@@ -134,6 +160,15 @@ python -m python.invoiceguard.pipeline evals\dataset\invoice_015.jpg
 ```
 
 Ollama must be running. Expect a few minutes per invoice on a laptop CPU.
+
+### Or run with Docker
+
+```powershell
+copy .env.example .env      # choose a model provider, set a login before exposing it
+docker compose up --build
+```
+
+Open http://127.0.0.1:8000. Data is kept in a Docker volume. See `README-SNIPPET-DOCKER.md` and `README-SNIPPET.md` for the model and Docker options.
 
 ### Reproduce the benchmark
 
@@ -240,9 +275,11 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - The sample is small, so treat the numbers as a baseline, not a guarantee.
 - A valid GSTIN proves the code is well-formed, not that it belongs to that company.
 - Rule-based checks only catch errors a rule can detect. A wrong buyer name or invoice number that is internally consistent would pass the numeric checks.
-- The injection guard reads the text layer of PDFs only. Scans and photos have no text layer, so they are not guarded until OCR is added.
+- The injection guard reads only the PDF text layer or OCR output. Hidden text that OCR misses, or clever rewordings, can get past it; it is a first line of defence, not a complete one.
 - The attack set is 12 invoices against one small local model, so it shows the risk is real, not how often it happens.
-- The pipeline currently handles single-page invoices.
+- The pipeline currently handles single-page invoices with one invoice per file.
+- There is one shared login for the dashboard and API, with no per-user accounts or audit trail.
+- The upload queue is a single worker backed by SQLite, suitable for one self-hosted instance, not a multi-tenant cloud service.
 
 ## Roadmap
 
@@ -252,12 +289,18 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - [x] Review step: failed checks route the invoice to human review
 - [x] Rust tax-math validation (totals, CGST/SGST/IGST, per-item rates)
 - [x] Prompt-injection guard and attack tests (PDF text layer)
-- [ ] OCR so the guard also covers scans and photos
-- [ ] Review queue with a simple dashboard
-- [ ] CSV, JSON and Tally export
-- [ ] REST API and Docker Compose deployment
-- [ ] Duplicate invoice detection
-- [ ] Support for more models
+- [x] OCR so the guard also covers scans and photos
+- [x] Review queue with a simple dashboard
+- [x] CSV, JSON and Tally export
+- [x] REST API and Docker Compose deployment
+- [x] Duplicate invoice detection
+- [x] Support for more models
+- [x] Side-by-side original document viewer
+- [ ] Multi-page PDFs and multiple invoices per file
+- [ ] Real-world invoice benchmark
+- [ ] Accounts, roles and audit log
+- [ ] Live GSTIN verification
+- [ ] Hosted cloud tier and billing
 
 ## Contributing
 
