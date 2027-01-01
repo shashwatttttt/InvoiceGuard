@@ -81,6 +81,9 @@ th{text-align:left;color:var(--muted);font-weight:600;font-size:12px}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.history{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+.history .hrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:5px}
+.history b{color:var(--text);font-weight:600}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 16px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;transition:transform .1s,filter .15s}
 .btn:hover{transform:translateY(-1px);filter:brightness(.97)}.btn:active{transform:none}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -230,6 +233,8 @@ function renderDetail() {
       <button class="btn danger" id="reject">Reject <kbd>R</kbd></button>
       <button class="btn primary" id="approve">${c.reasons.some(isInj) ? 'Approve anyway' : 'Approve'} <kbd>A</kbd></button>
     </div>
+    <div class="sec">History</div>
+    <div class="history" id="history">Loading…</div>
       </div>
     </div></div>`;
   d.querySelectorAll('input[data-path]').forEach(el => el.oninput = () =>
@@ -237,6 +242,21 @@ function renderDetail() {
   $('#recheck').onclick = recheck;
   $('#approve').onclick = () => decide('approved');
   $('#reject').onclick = () => decide('rejected');
+  loadHistory(c.name);
+}
+
+async function loadHistory(name) {
+  try {
+    const rows = await api(`/api/audit?invoice=${enc(name)}`);
+    if (!current || current.name !== name) return;
+    const el = $('#history');
+    if (!el) return;
+    el.innerHTML = rows.length ? rows.map(r => `
+      <div class="hrow">
+        <span><b>${esc(r.actor)}</b> ${esc(String(r.action).replace(/_/g, ' '))}${r.detail ? ' · ' + esc(r.detail) : ''}</span>
+        <span style="white-space:nowrap">${esc(new Date(r.at).toLocaleString())}</span>
+      </div>`).join('') : '<span>No history yet.</span>';
+  } catch { /* the history is optional */ }
 }
 
 async function select(name) {

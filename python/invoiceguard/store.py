@@ -58,6 +58,19 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS audit (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                at TEXT NOT NULL,
+                actor TEXT NOT NULL,
+                action TEXT NOT NULL,
+                invoice_name TEXT NOT NULL DEFAULT '',
+                detail TEXT NOT NULL DEFAULT ''
+            )
+            """
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_invoice ON audit(invoice_name)")
 
 
 # ---------------------------------------------------------------- invoices
@@ -253,3 +266,27 @@ def job_counts():
     result = {"queued": 0, "processing": 0, "done": 0, "failed": 0}
     result.update({r["state"]: r["n"] for r in rows})
     return result
+
+
+# -------------------------------------------------------------------- audit
+
+def add_audit(actor, action, invoice_name="", detail=""):
+    """Record who did what, so a business can show an approval trail."""
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO audit (at, actor, action, invoice_name, detail) VALUES (?, ?, ?, ?, ?)",
+            (now(), str(actor)[:100], str(action)[:50], str(invoice_name)[:100], str(detail)[:500]),
+        )
+
+
+def list_audit(limit=100, invoice_name=None):
+    query = "SELECT id, at, actor, action, invoice_name, detail FROM audit"
+    args = []
+    if invoice_name:
+        query += " WHERE invoice_name = ?"
+        args.append(invoice_name)
+    query += " ORDER BY id DESC LIMIT ?"
+    args.append(limit)
+    with connect() as conn:
+        rows = conn.execute(query, args).fetchall()
+    return [dict(r) for r in rows]

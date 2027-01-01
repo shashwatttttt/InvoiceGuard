@@ -52,11 +52,12 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - OCR for scans, photos and image-only PDFs (RapidOCR, fully offline)
 - Review step: any failed check marks the invoice `needs_review` with the reasons, otherwise `approved`
 - Review dashboard: edit fields, re-check, approve or reject with undo, search, filters, keyboard shortcuts, drag-and-drop upload. Original PDF/image shown alongside the fields
-- REST API: `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
+- REST API: `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/audit`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
 - Side-by-side original document viewer: uploaded PDFs and images are shown next to the extracted fields for verification
 - Background job queue, content-based upload validation, size limits, upload deduplication
 - Real-invoice totals: line discounts, cess and round-off are extracted, validated and included in CSV/Tally exports
 - Duplicate invoice detection and sanity checks (dates, zero or negative values, same buyer and supplier)
+- Audit trail: uploads, model decisions and human approvals/rejections are recorded with actor and time, shown per invoice in the dashboard and available from `GET /api/audit`
 - Export to CSV, JSON and Tally purchase-voucher XML (approved invoices only, CSV formula injection neutralised)
 - REST API with interactive docs at `/docs`, optional HTTP Basic login, single-worker Dockerfile and Docker Compose deployment
 - CI running Rust tests, Python tests (86) and a Docker health check
@@ -66,7 +67,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 **Planned**
 
 - Multi-page PDFs and multiple invoices per file
-- Per-user accounts, roles and audit log
+- Per-user accounts and roles (an audit trail already exists)
 - Real-world (consented, redacted) invoice benchmark
 - Credit/debit notes and non-GST/exempt line handling
 - Field-level confidence scores
@@ -299,7 +300,8 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - [x] Side-by-side original document viewer
 - [ ] Multi-page PDFs and multiple invoices per file
 - [ ] Real-world invoice benchmark
-- [ ] Accounts, roles and audit log
+- [x] Audit trail for uploads and decisions
+- [ ] Per-user accounts and roles
 - [ ] Live GSTIN verification
 - [ ] Hosted cloud tier and billing
 

@@ -194,6 +194,50 @@ def test_login_is_required_when_configured(client, monkeypatch):
     assert client.get("/health").status_code == 200  # the health check stays open
 
 
+# ---- audit trail ----
+
+def test_upload_and_decisions_are_recorded_in_the_audit_trail(client, monkeypatch):
+    patch_pipeline(monkeypatch)
+    job = upload(client, PNG, name="bill.png").json()
+    run_worker()
+    name = client.get(f"/api/jobs/{job['id']}").json()["invoice_name"]
+
+    log = client.get(f"/api/audit?invoice={name}").json()
+    assert [e["action"] for e in log] == ["auto_approved"]
+    assert log[0]["actor"] == "system"
+
+    assert client.post(f"/api/invoices/{name}/decision", json={"decision": "rejected"}).status_code == 200
+    log = client.get(f"/api/audit?invoice={name}").json()
+    assert log[0]["action"] == "rejected" and log[0]["actor"] == "local"
+
+    uploads = client.get("/api/audit").json()
+    assert any(e["action"] == "uploaded" and "bill.png" in e["detail"] for e in uploads)
+
+
+def test_audit_records_the_logged_in_user(client, monkeypatch):
+    monkeypatch.setenv("INVOICEGUARD_USER", "alice")
+    monkeypatch.setenv("INVOICEGUARD_PASSWORD", "s3cret")
+    patch_pipeline(monkeypatch)
+    job = client.post(
+        "/api/upload", files={"file": ("bill.png", PNG, "application/octet-stream")}, auth=("alice", "s3cret")
+    ).json()
+    run_worker()
+    name = client.get(f"/api/jobs/{job['id']}", auth=("alice", "s3cret")).json()["invoice_name"]
+
+    client.post(f"/api/invoices/{name}/decision", json={"decision": "approved"}, auth=("alice", "s3cret"))
+    log = client.get("/api/audit", auth=("alice", "s3cret")).json()
+    assert log[0]["actor"] == "alice" and log[0]["action"] == "approved"
+    assert client.get("/api/audit").status_code == 401
+
+
+def test_audit_can_be_limited_and_filtered(client):
+    for i in range(3):
+        store.add_audit("tester", "note", "inv-a" if i < 2 else "inv-b", f"entry {i}")
+    assert len(client.get("/api/audit?limit=2").json()) == 2
+    rows = client.get("/api/audit?invoice=inv-a").json()
+    assert len(rows) == 2 and all(r["invoice_name"] == "inv-a" for r in rows)
+
+
 # ---- original document ----
 
 def test_an_uploaded_invoice_keeps_its_original_for_review(client, monkeypatch):

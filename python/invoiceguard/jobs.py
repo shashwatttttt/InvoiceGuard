@@ -31,6 +31,12 @@ def process_job(job):
     name = f"upload-{job['id'][:8]}"
     result = review(invoice, text, known=store.all_data(exclude=name), text_source=source or "text_layer")
     store.save_result(name, "upload", result)
+    store.add_audit(
+        "system",
+        "auto_approved" if result["status"] == "approved" else "needs_review",
+        name,
+        "; ".join(result["reasons"]),
+    )
     return name
 
 

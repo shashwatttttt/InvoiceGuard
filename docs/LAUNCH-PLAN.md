@@ -1,7 +1,7 @@
 # InvoiceGuard — Launch Plan and Product Blueprint
 
 **Prepared:** January 2027
-**Current state:** working, self-hosted pre-launch product (99 tests, Docker, dashboard with original-document viewer, API, Rust validation with discounts/cess/round-off, OCR, exports, benchmark)
+**Current state:** working, self-hosted pre-launch product (102 tests, Docker, dashboard with original-document viewer, API, Rust validation with discounts/cess/round-off, audit trail, OCR, exports, benchmark)
 **Goal:** turn it into a tool small businesses and accountants can actually use, and a realistic side-income / indie product.
 
 ---
@@ -62,7 +62,7 @@ You can do both, but the landing page and outreach should lead with **one**. The
 2. **Real-world benchmark:** collect 50–100 genuine invoices with consent and redaction (your own, friends' businesses, a CA contact; never commit real ones). Measure per-field accuracy and routing accuracy. Publish honest numbers. Fix the schema gaps it exposes.
 3. **Schema extensions:** ~~round-off, discount, cess~~ **done** (extracted, validated in Rust, editable in the dashboard, included in CSV/Tally exports). Still needed: credit/debit notes, non-GST/exempt lines, multi-page PDFs, multiple invoices per file. Treat optional fields as optional checks so valid invoices are not falsely flagged.
 4. **Reviewer UX polish:** show original alongside, inline validation messages on edited fields, bulk approve for clean invoices, save supplier defaults, mobile-friendly.
-5. **Accounts + roles + audit log:** at minimum email login with magic link or Google, one organisation per customer, reviewer/owner roles, record who approved what and when. Replace the shared Basic login for the cloud tier.
+5. **Accounts + roles:** email login with magic link or Google, one organisation per customer, reviewer/owner roles. ~~Audit log~~ **done** (uploads, automatic flags and human decisions are recorded with actor and time). Replace the shared Basic login for the cloud tier.
 6. **Hosted cloud path:** deploy on a small VPS or PaaS (Hetzner/Fly.io/Render/Railway) with Postgres + object storage (S3/R2) + a proper job runner (Redis + RQ/Celery or a Postgres queue). Use Claude/Gemini Flash-class API models for speed. Keep SQLite for self-host.
 7. **Privacy/legal pages:** privacy policy, terms, data deletion, sub-processor list, security page, DPDP Act 2023-aligned consent/notice for India. Publish benchmark limits and disclaimer.
 8. **Onboarding:** sample invoice, 3-step tour, clear "how to read a flag" help, and a success email after first batch.

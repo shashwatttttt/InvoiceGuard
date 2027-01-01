@@ -138,6 +138,20 @@ def original_info(name):
     return {"url": f"/api/invoices/{name}/original", "kind": kind}
 
 
+def actor_of(request):
+    """Who made this request: the logged-in Basic user, or 'local' when no login is set."""
+    user = os.environ.get("INVOICEGUARD_USER", "")
+    header = request.headers.get("authorization", "")
+    if user and header.lower().startswith("basic "):
+        try:
+            given = base64.b64decode(header[6:]).decode("utf-8").partition(":")[0]
+            if secrets.compare_digest(given.encode(), user.encode()):
+                return given
+        except Exception:
+            pass
+    return "local"
+
+
 def public_job(job):
     return {k: job[k] for k in ("id", "filename", "state", "error", "invoice_name", "created_at", "finished_at")}
 
@@ -218,8 +232,13 @@ def recheck(name: str, body: RecheckBody):
     return {"reasons": combined_reasons(find(name), body.data)}
 
 
+@app.get("/api/audit")
+def audit(invoice: str = "", limit: int = 100):
+    return store.list_audit(limit=max(1, min(limit, 500)), invoice_name=invoice or None)
+
+
 @app.post("/api/invoices/{name}/decision")
-def decide(name: str, body: DecisionBody):
+def decide(name: str, body: DecisionBody, request: Request):
     if body.decision not in ALLOWED:
         raise HTTPException(400, "Unknown decision")
     item = find(name)
@@ -227,11 +246,12 @@ def decide(name: str, body: DecisionBody):
     if body.data is not None:
         reasons = combined_reasons(item, body.data)
     store.set_decision(name, body.decision, body.data, reasons)
+    store.add_audit(actor_of(request), body.decision, name, "fields edited" if body.data is not None else "")
     return {"ok": True, "reasons": reasons if reasons is not None else item["reasons"]}
 
 
 @app.post("/api/upload", status_code=202)
-async def upload(file: UploadFile = File(...)):
+async def upload(request: Request, file: UploadFile = File(...)):
     limit = int(max_upload_mb() * 1024 * 1024)
     data = await file.read(limit + 1)
     if len(data) > limit:
@@ -249,6 +269,7 @@ async def upload(file: UploadFile = File(...)):
     path = uploads_dir() / f"{job_id}{extension}"  # the stored name is ours, not the client's
     path.write_bytes(data)
     store.create_job(job_id, display_name(file.filename), str(path), digest)
+    store.add_audit(actor_of(request), "uploaded", "", f"{display_name(file.filename)} (job {job_id[:8]})")
     return {**public_job(store.get_job(job_id)), "duplicate": False}
 
 
@@ -266,11 +287,13 @@ def job(job_id: str):
 
 
 @app.post("/api/jobs/{job_id}/retry")
-def retry(job_id: str):
-    if store.get_job(job_id) is None:
+def retry(job_id: str, request: Request):
+    job = store.get_job(job_id)
+    if job is None:
         raise HTTPException(404, "Job not found")
     if not store.requeue_job(job_id):
         raise HTTPException(409, "Only failed jobs can be retried")
+    store.add_audit(actor_of(request), "retry", job["invoice_name"], f"job {job_id[:8]}")
     return public_job(store.get_job(job_id))
 
 
