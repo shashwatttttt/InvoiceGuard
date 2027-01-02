@@ -59,11 +59,11 @@ header.site{position:sticky;top:0;z-index:50;background:rgba(7,8,13,.74);backdro
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;color:var(--ink);letter-spacing:-.02em}
 .brand:hover{text-decoration:none}
 .brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,rgba(123,140,255,.35),rgba(177,132,255,.28) 55%,rgba(255,179,138,.3));border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
-.navlinks{display:flex;gap:24px;margin:0 auto;align-items:center}
+.navlinks{display:flex;gap:24px;align-items:center;position:absolute;left:50%;transform:translateX(-50%)}
 .navlinks a{color:var(--muted);font-size:13.5px;font-weight:450;white-space:nowrap}
 .navlinks a:hover{color:var(--ink);text-decoration:none}
-.navactions{display:flex;gap:10px;align-items:center}
-@media(max-width:860px){.navlinks{display:none}.nav{justify-content:space-between}}
+.navactions{display:flex;gap:10px;align-items:center;margin-left:auto}
+@media(max-width:940px){.navlinks{display:none}.nav{justify-content:space-between}}
 @media(max-width:520px){.navactions .btn.ghost{display:none}}
 
 /* ---------- buttons ---------- */
@@ -79,18 +79,18 @@ header.site{position:sticky;top:0;z-index:50;background:rgba(7,8,13,.74);backdro
 .btn:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #9ba0ff;outline-offset:2px}
 
 /* ---------- hero ---------- */
-.hero{padding:88px 0 24px;position:relative;text-align:center}
+.hero{padding:66px 0 20px;position:relative;text-align:center}
 .hero .wrap{display:flex;flex-direction:column;align-items:center}
-.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:500;color:#cfd3e8;background:rgba(255,255,255,.045);border:1px solid var(--line);padding:7px 14px;border-radius:999px;margin-bottom:26px;backdrop-filter:blur(10px)}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:500;color:#cfd3e8;background:rgba(255,255,255,.045);border:1px solid var(--line);padding:7px 14px;border-radius:999px;margin-bottom:20px;backdrop-filter:blur(10px)}
 .eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(95,208,138,.16)}
-h1{font-size:clamp(2.5rem,6.2vw,4.55rem);line-height:1.04;letter-spacing:-.045em;margin:0 0 22px;font-weight:700;max-width:980px}
+h1{font-size:clamp(2.5rem,6vw,4.3rem);line-height:1.04;letter-spacing:-.045em;margin:0 0 18px;font-weight:700;max-width:980px}
 h1 .serif-grad{font-size:1.04em;line-height:.95}
-.lead{font-size:17.5px;line-height:1.68;color:var(--muted);max-width:65ch;margin:0 auto 32px}
-.cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:26px}
+.lead{font-size:17px;line-height:1.64;color:var(--muted);max-width:65ch;margin:0 auto 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:22px}
 .hero-facts{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--muted)}
 .hero-facts span{display:inline-flex;align-items:center;gap:7px}
 .hero-facts svg{flex:none;color:var(--peach)}
-.hero-shot{position:relative;width:100%;max-width:1020px;margin:54px auto 0}
+.hero-shot{position:relative;width:100%;max-width:1020px;margin:44px auto 0}
 .hero-shot::before{content:"";position:absolute;inset:-8% -10% -14%;z-index:0;background:radial-gradient(50% 52% at 50% 46%,rgba(99,112,255,.38),transparent 72%),radial-gradient(42% 42% at 74% 74%,rgba(255,150,110,.18),transparent 70%);filter:blur(34px);pointer-events:none}
 .shot-frame{position:relative;z-index:1;border-radius:20px;border:1px solid rgba(255,255,255,.15);background:rgba(14,17,30,.86);box-shadow:var(--shadow-lg),inset 0 1px 0 rgba(255,255,255,.09);padding:8px;overflow:hidden}
 .shot-frame img{width:100%;height:auto;border-radius:13px}
