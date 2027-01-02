@@ -54,7 +54,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - Prompt-injection guard (Rust) that scans PDF text layers and OCR text, including faint low-contrast text
 - OCR for scans, photos and image-only PDFs (RapidOCR, fully offline)
 - Review step: any failed check marks the invoice `needs_review` with the reasons, otherwise `approved`
-- Review dashboard: edit fields, re-check, approve or reject with undo, search, filters, keyboard shortcuts, drag-and-drop upload. Original PDF/image shown alongside the fields
+- Review dashboard: edit fields with live re-check as you type, approve or reject with undo, search, filters, keyboard shortcuts, drag-and-drop upload, a Help panel explaining every flag, responsive layout for phones, and the original PDF/image shown alongside the fields
 - REST API: `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/POST /api/users`, `PATCH /api/users/{id}`, `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/audit`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
 - Side-by-side original document viewer: uploaded PDFs and images are shown next to the extracted fields for verification
 - Background job queue, content-based upload validation, size limits, upload deduplication

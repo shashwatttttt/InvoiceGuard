@@ -80,7 +80,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;color:var(--muted);font-weight:600;font-size:12px}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.tablewrap{overflow-x:auto}
+.tablewrap table{min-width:540px}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.reviewform{min-width:0}
+.help-list{display:grid;gap:12px;margin-top:14px}
+.help-list b{display:block;font-size:13px}
+.help-list span{color:var(--muted);font-size:13px}
 .history{display:grid;gap:5px;font-size:12px;color:var(--muted)}
 .history .hrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:5px}
 .history b{color:var(--text);font-weight:600}
@@ -118,7 +124,8 @@ a.btn,label.btn{text-decoration:none;font-size:13px;padding:6px 12px;display:inl
 .mrow .btn{padding:5px 10px;font-size:12px}
 .adduser{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .adduser .wide{grid-column:1/-1}
-@media(max-width:900px){.main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.g5{grid-template-columns:repeat(2,1fr)}.list{max-height:320px}.adduser{grid-template-columns:1fr}}
+@media(max-width:900px){.main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.g5{grid-template-columns:repeat(2,1fr)}.list{max-height:320px}.adduser{grid-template-columns:1fr}.wrap{padding:14px}.grid:not(.g5){grid-template-columns:1fr}#detail{padding:16px}}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:10px 12px}.stat b{font-size:22px}.actions .btn{flex:1 1 auto}.right{gap:10px}}
 </style>
 </head>
 <body>
@@ -135,6 +142,7 @@ a.btn,label.btn{text-decoration:none;font-size:13px;padding:6px 12px;display:inl
         <a class="btn" href="/api/export/tally">Tally XML</a>
       </div>
       <span class="who" id="who"></span>
+      <button class="btn" id="helpBtn" type="button">Help</button>
       <button class="btn" id="teamBtn" hidden>Team</button>
       <button class="btn" id="logoutBtn" hidden>Sign out</button>
       <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>A</kbd> approve · <kbd>R</kbd> reject</div>
@@ -164,6 +172,23 @@ a.btn,label.btn{text-decoration:none;font-size:13px;padding:6px 12px;display:inl
     <div class="err" id="loginErr"></div>
     <button class="btn primary" type="submit">Sign in</button>
   </form>
+</div>
+
+<div class="modal" id="help">
+  <div class="modalcard">
+    <button class="btn close" id="helpClose">Close</button>
+    <h3>How to read a flag</h3>
+    <p class="hint">Only invoices that pass every check are auto-approved. Anything flagged opens as <b>Needs review</b> with the reasons shown above the form. Fix what is wrong and the reasons update as you type; approve or reject when you are satisfied. Every change is kept in the history.</p>
+    <div class="help-list">
+      <div><b>GSTIN failed validation</b><span>The GSTIN is not 15 characters in the right pattern, or its check digit is wrong. Fix it with the value printed on the invoice.</span></div>
+      <div><b>Tax or total mismatch</b><span>Line amounts, taxable value, CGST/SGST or IGST, cess, round-off and total do not add up. Check whether the invoice is inter-state (IGST) or intra-state (CGST + SGST).</span></div>
+      <div><b>Possible duplicate</b><span>Another stored document has the same supplier GSTIN and invoice number, or the same supplier, date and total. Reject it if it is a copy.</span></div>
+      <div><b>Date or value problem</b><span>A date is unreadable or in the future, a line or total is zero or negative, or a credit/debit note is missing its original invoice reference.</span></div>
+      <div><b>Exempt or non-GST line with tax</b><span>A line marked exempt or non-GST must have 0% tax. Correct the treatment or the rate.</span></div>
+      <div><b>Possible prompt injection</b><span>The document text contains wording aimed at the AI ("ignore previous instructions", "approve this"). Read the original document carefully before approving.</span></div>
+      <div><b>Exports</b><span>CSV, JSON and Tally XML include approved and auto-approved invoices. Pending and rejected invoices stay out.</span></div>
+    </div>
+  </div>
 </div>
 
 <div class="modal" id="team">
@@ -272,7 +297,7 @@ function renderDetail() {
         <div class="sub">${esc(c.source)} · injection scan ${esc(c.injection_scan.replace('_', ' '))}</div></div>
       <span class="pill ${c.decision}">${LABEL[c.decision]}</span>
     </div>
-    <div id="reasons">${reasonsHtml(c.reasons)}</div>
+    <div id="reasons" aria-live="polite">${reasonsHtml(c.reasons)}</div>
     <div class="splitreview">
       <div class="viewer">
         <div class="vhead"><span>Original document</span>${orig ? `<a href="${esc(orig.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>
@@ -295,12 +320,14 @@ function renderDetail() {
       ${field('Total', 'total', '', 'number')}
     </div>
     <div class="sec">Line items</div>
+    <div class="tablewrap">
     <table><tr><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Disc.</th><th>Treatment</th><th class="n">Tax</th><th class="n">Amount</th></tr>
       ${c.data.line_items.map(i => `<tr><td>${esc(i.description)}</td><td class="n">${esc(i.quantity)}</td>
         <td class="n">${money(i.rate)}</td><td class="n">${money(i.discount || 0)}</td>
         <td>${esc(String(i.tax_treatment || 'taxable').replace(/_/g, ' '))}</td>
         <td class="n">${esc(i.tax_rate)}%</td><td class="n">${money(i.amount)}</td></tr>`).join('')}
     </table>
+    </div>
     <div class="actions">
       <button class="btn" id="recheck">Re-check</button>
       <button class="btn danger" id="reject">Reject <kbd>R</kbd></button>
@@ -310,11 +337,14 @@ function renderDetail() {
     <div class="history" id="history">Loading…</div>
       </div>
     </div></div>`;
-  d.querySelectorAll('input[data-path]').forEach(el => el.oninput = () =>
-    setPath(work, el.dataset.path, el.type === 'number' ? Number(el.value) : el.value));
+  d.querySelectorAll('input[data-path]').forEach(el => el.oninput = () => {
+    setPath(work, el.dataset.path, el.type === 'number' ? Number(el.value) : el.value);
+    scheduleLiveCheck();
+  });
   d.querySelectorAll('select[data-path]').forEach(el => el.onchange = () => {
     setPath(work, el.dataset.path, el.value);
     if (el.dataset.path === 'document_type') renderDetail();
+    scheduleLiveCheck();
   });
   $('#recheck').onclick = recheck;
   $('#approve').onclick = () => decide('approved');
@@ -337,6 +367,8 @@ async function loadHistory(name) {
 }
 
 async function select(name) {
+  clearTimeout(checkTimer);
+  checkSeq++;
   selected = name;
   current = await api(`/api/invoices/${enc(name)}`);
   orig = JSON.parse(JSON.stringify(current.data));
@@ -354,17 +386,35 @@ async function select(name) {
   document.querySelector('.row.sel')?.scrollIntoView({block:'nearest'});
 }
 
-async function recheck() {
+let checkTimer = null, checkSeq = 0;
+
+function scheduleLiveCheck() {
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(() => runCheck(false), 500);
+}
+
+async function runCheck(announce) {
+  if (!current || !work) return;
+  const name = current.name, sent = JSON.stringify(work), seq = ++checkSeq;
   try {
-    const r = await api(`/api/invoices/${enc(current.name)}/recheck`, {data: work});
+    const r = await api(`/api/invoices/${enc(name)}/recheck`, {data: JSON.parse(sent)});
+    if (seq !== checkSeq || !current || current.name !== name || JSON.stringify(work) !== sent) return;
     current.reasons = r.reasons;
-    $('#reasons').innerHTML = reasonsHtml(r.reasons);
-    toast(r.reasons.length ? `${r.reasons.length} issue${r.reasons.length > 1 ? 's' : ''} remain` : 'All checks passed ✓');
-  } catch (e) { toast(e.message); }
+    const el = $('#reasons');
+    if (el) el.innerHTML = reasonsHtml(r.reasons);
+    if (announce) toast(r.reasons.length ? `${r.reasons.length} issue${r.reasons.length > 1 ? 's' : ''} remain` : 'All checks passed ✓');
+  } catch (e) { if (announce) toast(e.message); }
+}
+
+function recheck() {
+  clearTimeout(checkTimer);
+  runCheck(true);
 }
 
 async function decide(decision) {
   if (!current) return;
+  clearTimeout(checkTimer);
+  checkSeq++;
   const name = current.name, prev = {decision: current.decision, data: orig};
   const edited = JSON.stringify(work) !== JSON.stringify(orig);
   try {
@@ -428,6 +478,9 @@ $('#logoutBtn').onclick = async () => {
   location.reload();
 };
 
+$('#helpBtn').onclick = () => $('#help').classList.add('show');
+$('#helpClose').onclick = () => $('#help').classList.remove('show');
+$('#help').onclick = e => { if (e.target === $('#help')) $('#help').classList.remove('show'); };
 $('#teamBtn').onclick = () => {
   $('#userErr').textContent = '';
   $('#team').classList.add('show');
