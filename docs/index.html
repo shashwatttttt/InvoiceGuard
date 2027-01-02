@@ -59,11 +59,11 @@ header.site{position:sticky;top:0;z-index:50;background:rgba(7,8,13,.74);backdro
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;color:var(--ink);letter-spacing:-.02em}
 .brand:hover{text-decoration:none}
 .brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,rgba(123,140,255,.35),rgba(177,132,255,.28) 55%,rgba(255,179,138,.3));border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
-.navlinks{display:flex;gap:28px;margin:0 auto;align-items:center}
-.navlinks a{color:var(--muted);font-size:13.5px;font-weight:450}
+.navlinks{display:flex;gap:24px;margin:0 auto;align-items:center}
+.navlinks a{color:var(--muted);font-size:13.5px;font-weight:450;white-space:nowrap}
 .navlinks a:hover{color:var(--ink);text-decoration:none}
 .navactions{display:flex;gap:10px;align-items:center}
-@media(max-width:980px){.navlinks{display:none}.nav{justify-content:space-between}}
+@media(max-width:860px){.navlinks{display:none}.nav{justify-content:space-between}}
 @media(max-width:520px){.navactions .btn.ghost{display:none}}
 
 /* ---------- buttons ---------- */
@@ -285,7 +285,6 @@ footer.site{border-top:1px solid var(--line);padding:44px 0 52px;color:var(--mut
       <a href="#demo">Try the demo</a>
       <a href="#features">What it does</a>
       <a href="#how">How it works</a>
-      <a href="#security">Privacy &amp; safety</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
     </nav>
