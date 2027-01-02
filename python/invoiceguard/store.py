@@ -165,15 +165,24 @@ def original_for_invoice(name):
 
     Invoices loaded from the benchmark or seed scripts have no job, so they
     have no original file. The path comes from the database (written by us),
-    never from the client.
+    never from the client. A batch PDF can produce several invoices, so check
+    every name in the job's invoice_names list as well as the first name.
     """
     with connect() as conn:
-        row = conn.execute(
-            "SELECT stored_path FROM jobs "
-            "WHERE invoice_name = ? AND state = 'done' ORDER BY rowid DESC LIMIT 1",
-            (name,),
-        ).fetchone()
-    return row["stored_path"] if row else None
+        rows = conn.execute(
+            "SELECT stored_path, invoice_name, invoice_names FROM jobs "
+            "WHERE state = 'done' ORDER BY rowid DESC"
+        ).fetchall()
+    for row in rows:
+        if row["invoice_name"] == name:
+            return row["stored_path"]
+        try:
+            names = json.loads(row["invoice_names"] or "[]")
+        except (TypeError, ValueError):
+            names = []
+        if isinstance(names, list) and name in names:
+            return row["stored_path"]
+    return None
 
 
 def set_decision(name, decision, data=None, reasons=None):

@@ -359,6 +359,9 @@ def test_a_pdf_holding_two_invoices_stores_both_and_reports_both_names(client, m
     for name in names:
         actions = [e["action"] for e in client.get(f"/api/audit?invoice={name}").json()]
         assert actions == ["auto_approved"]
+        detail = client.get(f"/api/invoices/{name}").json()
+        assert detail["original"] == {"url": f"/api/invoices/{name}/original", "kind": "pdf"}
+        assert client.get(f"/api/invoices/{name}/original").content.startswith(b"%PDF-")
 
 
 # ---- original document ----
