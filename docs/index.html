@@ -63,7 +63,8 @@ header.site{position:sticky;top:0;z-index:50;background:rgba(7,8,13,.74);backdro
 .navlinks a{color:var(--muted);font-size:13.5px;font-weight:450;white-space:nowrap}
 .navlinks a:hover{color:var(--ink);text-decoration:none}
 .navactions{display:flex;gap:10px;align-items:center;margin-left:auto}
-@media(max-width:940px){.navlinks{display:none}.nav{justify-content:space-between}}
+@media(max-width:1040px){.navlinks{gap:16px}.navlinks a{font-size:13px}}
+@media(max-width:860px){.navlinks{display:none}.nav{justify-content:space-between}}
 @media(max-width:520px){.navactions .btn.ghost{display:none}}
 
 /* ---------- buttons ---------- */
@@ -95,9 +96,9 @@ h1 .serif-grad{font-size:1.04em;line-height:.95}
 .shot-frame{position:relative;z-index:1;border-radius:20px;border:1px solid rgba(255,255,255,.15);background:rgba(14,17,30,.86);box-shadow:var(--shadow-lg),inset 0 1px 0 rgba(255,255,255,.09);padding:8px;overflow:hidden}
 .shot-frame img{width:100%;height:auto;border-radius:13px}
 .float{position:absolute;z-index:2;background:rgba(17,20,35,.82);border:1px solid rgba(255,255,255,.15);border-radius:999px;box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);backdrop-filter:blur(14px);padding:10px 16px;font-size:12.5px;font-weight:550;color:#e7e9f5;display:flex;align-items:center;gap:8px;white-space:nowrap}
-.float.f1{top:9%;left:-3%}
-.float.f2{bottom:11%;right:-3%}
-@media(max-width:1080px){.float.f1{left:8px}.float.f2{right:8px}}
+.float.f1{top:-16px;left:36px}
+.float.f2{bottom:-16px;right:36px}
+@media(max-width:1080px){.float.f1{left:18px}.float.f2{right:18px}}
 @media(max-width:620px){.float{display:none}}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
 .dot.ok,.dot.auto_approved,.dot.approved{background:var(--ok)}
