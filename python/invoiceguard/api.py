@@ -15,7 +15,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, ValidationError
 
-from python.invoiceguard import auth, export, store
+from python.invoiceguard import auth, export, store, summary
 from python.invoiceguard.jobs import JobRunner
 from python.invoiceguard.models import ConfigError, config_from_env, load_env
 from python.invoiceguard.pipeline import review
@@ -501,6 +501,14 @@ def recheck(name: str, body: RecheckBody):
 @app.get("/api/audit")
 def audit(invoice: str = "", limit: int = 100):
     return store.list_audit(limit=max(1, min(limit, 500)), invoice_name=invoice or None)
+
+
+@app.get("/api/summary")
+def purchase_summary(month: str = ""):
+    month = month.strip()
+    if month and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+        raise HTTPException(400, "month must be in YYYY-MM format")
+    return summary.build_summary(store.all_invoices(), month=month or None)
 
 
 @app.post("/api/invoices/{name}/decision")

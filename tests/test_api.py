@@ -188,6 +188,7 @@ def test_login_is_required_when_configured(client, monkeypatch):
     blocked = client.get("/api/invoices")
     assert blocked.status_code == 401
     assert blocked.headers["www-authenticate"].startswith("Basic")
+    assert client.get("/api/summary").status_code == 401
     assert upload(client, PNG).status_code == 401
     assert client.get("/api/invoices", auth=("alice", "wrong")).status_code == 401
     assert client.get("/api/invoices", auth=("alice", "pässword")).status_code == 401  # non-ASCII must not crash
@@ -237,6 +238,46 @@ def test_audit_can_be_limited_and_filtered(client):
     assert len(client.get("/api/audit?limit=2").json()) == 2
     rows = client.get("/api/audit?invoice=inv-a").json()
     assert len(rows) == 2 and all(r["invoice_name"] == "inv-a" for r in rows)
+
+
+# ---- purchase summary ----
+
+def _summary_result(invoice, approved=True):
+    return {
+        "status": "approved" if approved else "needs_review",
+        "reasons": [] if approved else ["needs a look"],
+        "injection_scan": "not_run",
+        "invoice": Invoice(**invoice).model_dump(),
+    }
+
+
+def test_purchase_summary_nets_credit_notes_and_excludes_pending(client):
+    credit_note = {
+        **INVOICE, "document_type": "credit_note", "invoice_number": "CN-1",
+        "original_invoice_number": "INV-100", "original_invoice_date": "2026-03-04",
+        "taxable_value": 40.0, "igst": 7.2, "total": 47.2,
+        "line_items": [{**INVOICE["line_items"][0], "rate": 40.0, "amount": 40.0}],
+    }
+    pending = {**INVOICE, "invoice_number": "INV-102", "invoice_date": "2026-04-01"}
+    store.save_result("inv-1", "upload", _summary_result(INVOICE))
+    store.save_result("cn-1", "upload", _summary_result(credit_note))
+    store.save_result("wait-1", "upload", _summary_result(pending, approved=False))
+
+    report = client.get("/api/summary").json()
+    assert report["included"] == 2
+    assert report["documents"] == {"invoice": 1, "credit_note": 1, "debit_note": 0}
+    assert report["totals"]["taxable_value"] == 60.0
+    assert report["totals"]["itc"] == 10.8
+    assert report["totals"]["total"] == 70.8
+    assert report["pending"] == {"count": 1, "total": 118.0}
+    assert report["taxable_by_rate"] == [{"rate": 18.0, "taxable_value": 60.0}]
+
+    march = client.get("/api/summary?month=2026-03").json()
+    assert march["included"] == 2 and march["pending"]["count"] == 0
+    april = client.get("/api/summary?month=2026-04").json()
+    assert april["included"] == 0 and april["pending"]["count"] == 1
+    assert client.get("/api/summary?month=2026-13").status_code == 400
+    assert client.get("/api/summary?month=lastmonth").status_code == 400
 
 
 # ---- multi-page PDFs ----

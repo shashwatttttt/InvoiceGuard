@@ -87,6 +87,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .help-list{display:grid;gap:12px;margin-top:14px}
 .help-list b{display:block;font-size:13px}
 .help-list span{color:var(--muted);font-size:13px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.sgrid div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.sgrid span{display:block;font-size:12px;color:var(--muted)}
+.sgrid b{font-size:15px;font-variant-numeric:tabular-nums}
 .history{display:grid;gap:5px;font-size:12px;color:var(--muted)}
 .history .hrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:5px}
 .history b{color:var(--text);font-weight:600}
@@ -142,6 +146,7 @@ a.btn,label.btn{text-decoration:none;font-size:13px;padding:6px 12px;display:inl
         <a class="btn" href="/api/export/tally">Tally XML</a>
       </div>
       <span class="who" id="who"></span>
+      <button class="btn" id="summaryBtn" type="button">Summary</button>
       <button class="btn" id="helpBtn" type="button">Help</button>
       <button class="btn" id="teamBtn" hidden>Team</button>
       <button class="btn" id="logoutBtn" hidden>Sign out</button>
@@ -188,6 +193,15 @@ a.btn,label.btn{text-decoration:none;font-size:13px;padding:6px 12px;display:inl
       <div><b>Possible prompt injection</b><span>The document text contains wording aimed at the AI ("ignore previous instructions", "approve this"). Read the original document carefully before approving.</span></div>
       <div><b>Exports</b><span>CSV, JSON and Tally XML include approved and auto-approved invoices. Pending and rejected invoices stay out.</span></div>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="summary">
+  <div class="modalcard" style="width:min(780px,100%)">
+    <button class="btn close" id="summaryClose">Close</button>
+    <h3>Purchase summary</h3>
+    <p class="hint">Approved and auto-approved documents only. Supplier credit notes reduce the totals; debit notes add. Pending and rejected documents are excluded from input tax credit.</p>
+    <div id="summaryBody">Loading…</div>
   </div>
 </div>
 
@@ -481,6 +495,49 @@ $('#logoutBtn').onclick = async () => {
 $('#helpBtn').onclick = () => $('#help').classList.add('show');
 $('#helpClose').onclick = () => $('#help').classList.remove('show');
 $('#help').onclick = e => { if (e.target === $('#help')) $('#help').classList.remove('show'); };
+$('#summaryBtn').onclick = () => { $('#summary').classList.add('show'); loadSummary(); };
+$('#summaryClose').onclick = () => $('#summary').classList.remove('show');
+$('#summary').onclick = e => { if (e.target === $('#summary')) $('#summary').classList.remove('show'); };
+
+async function loadSummary() {
+  const el = $('#summaryBody');
+  el.textContent = 'Loading…';
+  try {
+    const s = await api('/api/summary');
+    const t = s.totals, docs = s.documents || {};
+    const tile = (label, value) => `<div><span>${label}</span><b>${value}</b></div>`;
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const monthRows = s.months.map(m => `<tr><td>${esc(m.month)}</td><td class="n">${m.documents}</td>
+      <td class="n">${money(m.taxable_value)}</td><td class="n">${money(m.cgst)}</td><td class="n">${money(m.sgst)}</td>
+      <td class="n">${money(m.igst)}</td><td class="n">${money(m.cess)}</td><td class="n">${money(m.itc)}</td>
+      <td class="n">${money(m.total)}</td></tr>`).join('');
+    const rateRows = s.taxable_by_rate.map(r => `<tr><td>${esc(r.rate)}%</td>
+      <td class="n">${money(r.taxable_value)}</td></tr>`).join('');
+    const exemptRows = (s.exempt_by_treatment || []).map(r => `<tr><td>${esc(String(r.treatment).replace(/_/g, ' '))}</td>
+      <td class="n">${money(r.value)}</td></tr>`).join('');
+    el.innerHTML = `
+      <div class="sgrid">
+        ${tile('Taxable value', money(t.taxable_value))}${tile('CGST', money(t.cgst))}
+        ${tile('SGST', money(t.sgst))}${tile('IGST', money(t.igst))}
+        ${tile('Cess', money(t.cess))}${tile('Input tax credit', money(t.itc))}
+        ${tile('Round off', money(t.round_off))}${tile('Invoice total', money(t.total))}
+      </div>
+      <p class="hint">${plural(s.included, 'approved document')}: ${docs.invoice || 0} invoice(s), ${docs.credit_note || 0} credit note(s), ${docs.debit_note || 0} debit note(s) · Pending: ${s.pending.count} (${money(s.pending.total)}) · Rejected: ${s.rejected.count}</p>
+      <div class="sec">By month</div>
+      <div class="tablewrap"><table>
+        <tr><th>Month</th><th class="n">Docs</th><th class="n">Taxable</th><th class="n">CGST</th><th class="n">SGST</th><th class="n">IGST</th><th class="n">Cess</th><th class="n">ITC</th><th class="n">Total</th></tr>
+        ${monthRows || '<tr><td colspan="9" class="hint">No approved documents yet.</td></tr>'}
+      </table></div>
+      <div class="sec">Taxable value by tax rate</div>
+      <div class="tablewrap"><table>
+        <tr><th>Rate</th><th class="n">Taxable value</th></tr>
+        ${rateRows || '<tr><td colspan="2" class="hint">No taxable lines in approved documents.</td></tr>'}
+      </table></div>
+      ${exemptRows ? `<div class="sec">Exempt / nil / non-GST value</div>
+      <div class="tablewrap"><table><tr><th>Treatment</th><th class="n">Value</th></tr>${exemptRows}</table></div>` : ''}`;
+  } catch (e) { el.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+
 $('#teamBtn').onclick = () => {
   $('#userErr').textContent = '';
   $('#team').classList.add('show');

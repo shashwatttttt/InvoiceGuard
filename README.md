@@ -6,7 +6,7 @@
 
 InvoiceGuard reads messy invoices (PDFs, scans, phone photos), extracts structured data with a local vision-language model, validates it with a Rust rules engine, and routes anything doubtful to human review. Invoice text is treated as untrusted input: the model is never given tools or permissions, a prompt-injection guard scans the document, and every result is checked by deterministic code before it is trusted.
 
-> **Status: working self-hosted product (pre-launch).** Extraction, Rust validation (GSTIN, tax math, injection guard), OCR for scans and photos, a review dashboard with an original-document viewer, background upload queue, duplicate detection, credit/debit notes, exempt/non-GST lines, multi-invoice and multi-page PDFs, CSV/JSON/Tally export, an audit trail, local user accounts with owner/reviewer roles, a REST API and Docker Compose deployment are implemented and tested. What is not done yet: real-world invoice validation, live GSTIN verification and a hosted cloud tier. See the [roadmap](#roadmap) and the [launch plan](docs/LAUNCH-PLAN.md).
+> **Status: working self-hosted product (pre-launch).** Extraction, Rust validation (GSTIN, tax math, injection guard), OCR for scans and photos, a review dashboard with an original-document viewer, background upload queue, duplicate detection, credit/debit notes, exempt/non-GST lines, multi-invoice and multi-page PDFs, CSV/JSON/Tally export, a monthly purchase summary, an audit trail, local user accounts with owner/reviewer roles, a REST API and Docker Compose deployment are implemented and tested. What is not done yet: real-world invoice validation, live GSTIN verification and a hosted cloud tier. See the [roadmap](#roadmap) and the [launch plan](docs/LAUNCH-PLAN.md).
 >
 > **Showcase page:** open [`docs/index.html`](docs/index.html) locally, or enable GitHub Pages from the `/docs` folder to publish it at `https://shashwatttttt.github.io/InvoiceGuard/`. It includes a browser-only interactive demo of the review desk.
 >
@@ -55,7 +55,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - OCR for scans, photos and image-only PDFs (RapidOCR, fully offline)
 - Review step: any failed check marks the invoice `needs_review` with the reasons, otherwise `approved`
 - Review dashboard: edit fields with live re-check as you type, approve or reject with undo, search, filters, keyboard shortcuts, drag-and-drop upload, a Help panel explaining every flag, responsive layout for phones, and the original PDF/image shown alongside the fields
-- REST API: `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/POST /api/users`, `PATCH /api/users/{id}`, `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/audit`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
+- REST API: `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/POST /api/users`, `PATCH /api/users/{id}`, `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/audit`, `GET /api/summary`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
 - Side-by-side original document viewer: uploaded PDFs and images are shown next to the extracted fields for verification
 - Background job queue, content-based upload validation, size limits, upload deduplication
 - Real-invoice totals: line discounts, cess and round-off are extracted, validated and included in CSV/Tally exports
@@ -63,10 +63,11 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - Exempt, nil-rated and non-GST lines: per-line `tax_treatment`, prompt guidance, validation that exempt/non-GST lines carry zero tax, editable document type and treatment shown in the dashboard
 - Duplicate invoice detection and sanity checks (dates, zero or negative values, same buyer and supplier)
 - Audit trail: uploads, model decisions, logins and user changes, plus human approvals/rejections are recorded with actor and time, shown per invoice in the dashboard and available from `GET /api/audit`
+- Purchase summary (`GET /api/summary`, optional `?month=YYYY-MM`; dashboard Summary panel): monthly taxable value, CGST, SGST, IGST, cess, input tax credit, round-off and total for approved/auto-approved documents; credit notes subtract and debit notes add; taxable value split by tax rate and exempt/nil/non-GST value; pending and rejected documents reported separately
 - Local user accounts: owner and reviewer roles, PBKDF2 password hashes, HttpOnly session cookies, login screen, owner Team panel (add users, change roles, enable/disable, reset passwords) and a CLI (`python -m python.invoiceguard.auth`). The older shared HTTP Basic login still works as a fallback
 - Export to CSV, JSON and Tally purchase-voucher XML (approved invoices only, CSV formula injection neutralised)
 - REST API with interactive docs at `/docs`, single-worker Dockerfile and Docker Compose deployment
-- CI running Rust tests, Python tests (149) and a Docker health check
+- CI running Rust tests, Python tests (159) and a Docker health check
 - Reproducible synthetic benchmark, tamper tests and an attack test suite
 - Fully local inference through Ollama, with no paid API
 
@@ -113,7 +114,8 @@ invoiceguard/
     auth.py              # password hashing, session tokens, user CLI
     jobs.py              # background job worker
     export.py            # CSV, JSON and Tally XML export
-    api.py               # FastAPI app, upload queue, accounts, exports
+    summary.py           # monthly purchase register / input tax credit summary
+    api.py               # FastAPI app, upload queue, accounts, exports, summary
     web/index.html       # single-page review dashboard (login, review desk, Team panel)
   rust/validator/
     src/lib.rs           # GSTIN and tax-math validation, PyO3 bindings
@@ -328,6 +330,7 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - There is no login rate limiting in the app itself (a reverse proxy should add one), and passwords must be at least 8 characters.
 - Credit/debit note checks require the original invoice number before auto-approval, but the original document is not linked or reconciled. Tally export maps a supplier credit note to a Debit Note (purchase return) voucher and a supplier debit note to a Purchase voucher; confirm this matches your Tally ledger conventions before importing.
 - Exempt/non-GST handling depends on the model choosing the right `tax_treatment` and a 0% rate; it flags contradictory lines for review but does not determine the legal tax classification of goods or services.
+- The purchase summary is an aid, not a GST return: it includes only approved/auto-approved documents, groups months from the parsed invoice date (unrecognised dates appear as `unknown`), splits taxable value by each line's rate (exempt/non-GST values are listed separately, without a tax split), and treats credit notes as negative. Reconcile it against your books before filing.
 - The upload queue is a single worker backed by SQLite, suitable for one self-hosted instance, not a multi-tenant cloud service.
 
 ## Roadmap
@@ -351,6 +354,7 @@ Every field except GSTIN was extracted correctly. All 7 GSTIN errors were droppe
 - [x] Audit trail for uploads and decisions
 - [x] Per-user accounts and roles
 - [x] Credit/debit notes and exempt/non-GST lines
+- [x] Purchase summary with monthly input tax credit and rate split
 - [ ] Live GSTIN verification
 - [ ] Hosted cloud tier and billing
 

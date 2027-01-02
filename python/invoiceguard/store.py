@@ -214,6 +214,15 @@ def exportable():
     return [{"name": r["name"], "decision": r["decision"], "data": json.loads(r["data"])} for r in rows]
 
 
+def all_invoices():
+    """Every stored invoice with its decision, for the purchase summary."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT name, decision, data FROM invoices ORDER BY id"
+        ).fetchall()
+    return [{"name": r["name"], "decision": r["decision"], "data": json.loads(r["data"])} for r in rows]
+
+
 # -------------------------------------------------------------------- jobs
 
 def create_job(job_id, filename, stored_path, sha256):
