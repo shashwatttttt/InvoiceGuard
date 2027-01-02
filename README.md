@@ -55,7 +55,7 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - OCR for scans, photos and image-only PDFs (RapidOCR, fully offline)
 - Review step: any failed check marks the invoice `needs_review` with the reasons, otherwise `approved`
 - Review dashboard: edit fields with live re-check as you type, approve or reject with undo, search, filters, keyboard shortcuts, drag-and-drop upload, a Help panel explaining every flag, responsive layout for phones, and the original PDF/image shown alongside the fields
-- REST API: `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/POST /api/users`, `PATCH /api/users/{id}`, `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/audit`, `GET /api/summary`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
+- REST API: `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/POST /api/users`, `PATCH /api/users/{id}`, `POST /api/upload`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/retry`, `GET /api/invoices`, `GET /api/invoices/{name}`, `GET /api/invoices/{name}/original`, `POST /api/invoices/{name}/recheck`, `POST /api/invoices/{name}/decision`, `GET /api/audit`, `GET /api/summary`, `GET /api/export/summary.csv`, `GET /api/export/{csv,json,tally}`, `GET /api/status`, `GET /health`
 - Side-by-side original document viewer: uploaded PDFs and images are shown next to the extracted fields for verification
 - Background job queue, content-based upload validation, size limits, upload deduplication
 - Real-invoice totals: line discounts, cess and round-off are extracted, validated and included in CSV/Tally exports
@@ -63,11 +63,11 @@ InvoiceGuard aims to give small teams a free, self-hosted alternative that is:
 - Exempt, nil-rated and non-GST lines: per-line `tax_treatment`, prompt guidance, validation that exempt/non-GST lines carry zero tax, editable document type and treatment shown in the dashboard
 - Duplicate invoice detection and sanity checks (dates, zero or negative values, same buyer and supplier)
 - Audit trail: uploads, model decisions, logins and user changes, plus human approvals/rejections are recorded with actor and time, shown per invoice in the dashboard and available from `GET /api/audit`
-- Purchase summary (`GET /api/summary`, optional `?month=YYYY-MM`; dashboard Summary panel): monthly taxable value, CGST, SGST, IGST, cess, input tax credit, round-off and total for approved/auto-approved documents; credit notes subtract and debit notes add; taxable value split by tax rate and exempt/nil/non-GST value; pending and rejected documents reported separately
+- Purchase summary (`GET /api/summary`, optional `?month=YYYY-MM`; dashboard Summary panel): monthly taxable value, CGST, SGST, IGST, cess, input tax credit, round-off and total for approved/auto-approved documents; credit notes subtract and debit notes add; taxable value split by tax rate and exempt/nil/non-GST value; pending and rejected documents reported separately; monthly rows downloadable as CSV (`GET /api/export/summary.csv`)
 - Local user accounts: owner and reviewer roles, PBKDF2 password hashes, HttpOnly session cookies, login screen, owner Team panel (add users, change roles, enable/disable, reset passwords) and a CLI (`python -m python.invoiceguard.auth`). The older shared HTTP Basic login still works as a fallback
 - Export to CSV, JSON and Tally purchase-voucher XML (approved invoices only, CSV formula injection neutralised)
 - REST API with interactive docs at `/docs`, single-worker Dockerfile and Docker Compose deployment
-- CI running Rust tests, Python tests (159) and a Docker health check
+- CI running Rust tests, Python tests (161) and a Docker health check
 - Reproducible synthetic benchmark, tamper tests and an attack test suite
 - Fully local inference through Ollama, with no paid API
 

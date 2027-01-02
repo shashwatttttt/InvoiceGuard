@@ -503,12 +503,16 @@ def audit(invoice: str = "", limit: int = 100):
     return store.list_audit(limit=max(1, min(limit, 500)), invoice_name=invoice or None)
 
 
-@app.get("/api/summary")
-def purchase_summary(month: str = ""):
-    month = month.strip()
+def clean_month(month):
+    month = (month or "").strip()
     if month and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
         raise HTTPException(400, "month must be in YYYY-MM format")
-    return summary.build_summary(store.all_invoices(), month=month or None)
+    return month or None
+
+
+@app.get("/api/summary")
+def purchase_summary(month: str = ""):
+    return summary.build_summary(store.all_invoices(), month=clean_month(month))
 
 
 @app.post("/api/invoices/{name}/decision")
@@ -569,6 +573,16 @@ def retry(job_id: str, request: Request):
         raise HTTPException(409, "Only failed jobs can be retried")
     store.add_audit(actor_of(request), "retry", job["invoice_name"], f"job {job_id[:8]}")
     return public_job(store.get_job(job_id))
+
+
+@app.get("/api/export/summary.csv")
+def export_summary(month: str = ""):
+    report = summary.build_summary(store.all_invoices(), month=clean_month(month))
+    return Response(
+        summary.to_csv(report),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="invoiceguard-summary.csv"'},
+    )
 
 
 @app.get("/api/export/{fmt}")

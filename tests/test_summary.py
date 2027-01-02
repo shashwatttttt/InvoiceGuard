@@ -1,4 +1,4 @@
-from python.invoiceguard.summary import build_summary
+from python.invoiceguard.summary import build_summary, to_csv
 
 
 def document(**overrides):
@@ -147,3 +147,22 @@ def test_small_and_rounding_values_are_rounded_to_paise():
     assert report["totals"]["taxable_value"] == 100.13
     assert report["totals"]["igst"] == 18.0
     assert report["totals"]["total"] == 118.13
+
+
+def test_summary_csv_has_a_row_per_month_and_matches_the_report():
+    april = document(invoice_date="2026-04-10", total=118.0)
+    note = document(
+        document_type="credit_note", invoice_date="2026-03-20",
+        taxable_value=40.0, igst=7.2, total=47.2,
+        line_items=[{"description": "Returned", "quantity": 1, "rate": 40, "tax_rate": 18, "amount": 40}],
+    )
+    report = build_summary([row(document()), row(note), row(april)])
+    lines = to_csv(report).splitlines()
+    assert lines[0].split(",") == [
+        "month", "documents", "taxable_value", "cgst", "sgst", "igst", "cess", "round_off", "itc", "total",
+    ]
+    march = lines[1].split(",")
+    assert march[0] == "2026-03" and march[1] == "2"
+    assert march[2] == "60.0" and march[8] == "10.8" and march[9] == "70.8"
+    assert lines[2].split(",")[0] == "2026-04"
+    assert to_csv(build_summary([])).strip() == "month,documents,taxable_value,cgst,sgst,igst,cess,round_off,itc,total"

@@ -4,6 +4,8 @@ Approved and auto-approved invoices add to the totals; supplier credit notes
 subtract from them and debit notes add. Pending and rejected documents are
 reported separately so they never inflate input tax credit.
 """
+import csv
+import io
 from collections import defaultdict
 
 from python.invoiceguard.checks import parse_date
@@ -11,6 +13,7 @@ from python.invoiceguard.checks import parse_date
 MONEY_FIELDS = (
     "taxable_value", "cgst", "sgst", "igst", "cess", "round_off", "total",
 )
+CSV_COLUMNS = ("month", "documents", "taxable_value", "cgst", "sgst", "igst", "cess", "round_off", "itc", "total")
 
 
 def _money(value):
@@ -114,3 +117,13 @@ def build_summary(items, month=None):
         "pending": {"count": pending["count"], "total": _money(pending["total"])},
         "rejected": {"count": rejected["count"], "total": _money(rejected["total"])},
     }
+
+
+def to_csv(report):
+    """One row per month from a build_summary() report, ready for a spreadsheet."""
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=list(CSV_COLUMNS), extrasaction="ignore")
+    writer.writeheader()
+    for month in report.get("months", []):
+        writer.writerow(month)
+    return buffer.getvalue()

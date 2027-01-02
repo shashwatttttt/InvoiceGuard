@@ -1,7 +1,7 @@
 # InvoiceGuard — Launch Plan and Product Blueprint
 
 **Prepared:** January 2027
-**Current state:** working, self-hosted pre-launch product (159 tests, Docker, dashboard with original-document viewer, monthly purchase summary, live re-check, help panel and login/Team panel, local owner/reviewer accounts, API, Rust validation with discounts/cess/round-off, audit trail, multi-page and multi-invoice PDFs, credit/debit notes, exempt/non-GST lines, OCR, exports, benchmark)
+**Current state:** working, self-hosted pre-launch product (161 tests, Docker, dashboard with original-document viewer, monthly purchase summary with CSV download, live re-check, help panel and login/Team panel, local owner/reviewer accounts, API, Rust validation with discounts/cess/round-off, audit trail, multi-page and multi-invoice PDFs, credit/debit notes, exempt/non-GST lines, OCR, exports, benchmark)
 **Goal:** turn it into a tool small businesses and accountants can actually use, and a realistic side-income / indie product.
 
 ---
@@ -55,8 +55,8 @@ You can do both, but the landing page and outreach should lead with **one**. The
 - SQLite storage; CSV / JSON / Tally XML export of approved invoices
 - Review dashboard: edit with live re-check, approve/reject, undo, search, filters, keyboard shortcuts, drag-and-drop, how-to-read-a-flag help, mobile layout
 - Duplicate detection and sanity checks
-- Purchase summary: monthly taxable value and input tax credit, credit/debit note netting, taxable value by rate, pending/rejected amounts (`GET /api/summary` and dashboard Summary panel)
-- Dockerfile + Compose, CI, 159 tests, 30-invoice synthetic benchmark, 12 attack PDFs
+- Purchase summary: monthly taxable value and input tax credit, credit/debit note netting, taxable value by rate, pending/rejected amounts (`GET /api/summary`, dashboard Summary panel and `GET /api/export/summary.csv`)
+- Dockerfile + Compose, CI, 161 tests, 30-invoice synthetic benchmark, 12 attack PDFs
 
 ### P0 — must finish before charging a small business (4–6 weeks part-time)
 1. ~~**Original document viewer** beside extracted fields~~ — **done** (`GET /api/invoices/{name}/original`, shown beside the form).
@@ -71,7 +71,7 @@ You can do both, but the landing page and outreach should lead with **one**. The
 ### P1 — product depth that drives retention (next 1–3 months)
 - Field-level confidence and configurable auto-approve threshold
 - Supplier memory: learn corrections per supplier, auto-fix recurring OCR middotakes (e.g., O/0), suggest GSTIN from supplier name
-- ~~Purchase register / monthly summary~~ **done** (approved-only monthly totals including input tax credit, credit/debit note netting, taxable value by rate, exempt value, and pending/rejected amounts; `GET /api/summary` and dashboard Summary panel). Still needed: export the summary as CSV/Excel and reconcile against filed returns.
+- ~~Purchase register / monthly summary~~ **done** (approved-only monthly totals including input tax credit, credit/debit note netting, taxable value by rate, exempt value, and pending/rejected amounts; `GET /api/summary`, dashboard Summary panel and monthly CSV download at `GET /api/export/summary.csv`). Still needed: reconcile against filed returns.
 - Integrations: better Tally (ledger mapping, ledgers creation), Zoho Books, QuickBooks, Google Sheets, CSV import templates
 - Intake channels: email forwarding address, Google Drive folder, WhatsApp Business number (huge for Indian SMBs, more work)
 - Live GSTIN verification (third-party API) and e-invoice IRN/QR verification (strong India moat; B2B buyers need it)

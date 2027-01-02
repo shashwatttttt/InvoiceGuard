@@ -280,6 +280,21 @@ def test_purchase_summary_nets_credit_notes_and_excludes_pending(client):
     assert client.get("/api/summary?month=lastmonth").status_code == 400
 
 
+def test_purchase_summary_csv_download_respects_month_filter(client):
+    store.save_result("inv-1", "upload", _summary_result(INVOICE))
+    store.save_result("inv-2", "upload", _summary_result({**INVOICE, "invoice_date": "2026-04-01"}))
+
+    full = client.get("/api/export/summary.csv")
+    assert full.status_code == 200
+    assert full.headers["content-type"].startswith("text/csv")
+    assert 'filename="invoiceguard-summary.csv"' in full.headers["content-disposition"]
+    assert "2026-03" in full.text and "2026-04" in full.text
+
+    march = client.get("/api/export/summary.csv?month=2026-03")
+    assert "2026-03" in march.text and "2026-04" not in march.text
+    assert client.get("/api/export/summary.csv?month=bad").status_code == 400
+
+
 # ---- multi-page PDFs ----
 
 PARTY_BLANK = {"name": "", "address": "", "state": "", "gstin": ""}
